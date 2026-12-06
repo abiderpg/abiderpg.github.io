@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b120c">
+<title>Abide — Faith & Life RPG</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          darkbg: '#0b120c',
+          panel: '#131f15',
+          panelLight: '#1a2b1d',
+          line: '#2a402e',
+          gold: '#dfb76c',
+          goldHover: '#cbb058',
+          cream: '#f5efe0',
+          muted: '#9db09b',
+          leafGreen: '#458552',
+          danger: '#db8370',
+          gem: '#4ecdc4',
+          radiant: '#e76f51'
+        },
+        fontFamily: {
+          serif: ['Georgia', 'serif'],
+          sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif']
+        }
+      }
+    }
+  }
+</script>
+<style>
+  body {
+    background: radial-gradient(ellipse at top, #1a2f1e 0%, #0b120c 75%);
+    color: #f5efe0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    min-height: 100vh;
+  }
+  .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: #131f15; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: #2a402e; border-radius: 999px; }
+  .node-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.8; transform: scale(1.05); } }
+  .rarity-common { border-color: #6b7280; }
+  .rarity-uncommon { border-color: #10b981; color: #34d399; }
+  .rarity-rare { border-color: #3b82f6; color: #60a5fa; }
+  .rarity-radiant { border-color: #f59e0b; color: #fbbf24; animation: glow 2s infinite alternate; }
+  @keyframes glow { from { box-shadow: 0 0 5px #f59e0b; } to { box-shadow: 0 0 15px #f59e0b; } }
+</style>
+</head>
+<body class="pb-32 pt-4 px-3 sm:px-6 max-w-4xl mx-auto custom-scrollbar">
+
+  <!-- TOP HEADER -->
+  <header class="flex justify-between items-center py-4 border-b border-line mb-4">
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-wide">abide<span class="text-gold">.RPG</span></h1>
+        <span class="text-[10px] bg-gold/10 text-gold border border-gold/30 px-2.5 py-0.5 rounded-full font-semibold" id="playerTitle">Novice Seeker</span>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-muted mt-0.5">
+        <span id="playerClassDisplay" class="text-gold font-semibold">The Intercessor</span>
+        <span>•</span>
+        <span id="streakBadge">🔥 1 Day Streak</span>
+      </div>
+    </div>
+    
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div class="bg-panelLight border border-gem/40 px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-inner" title="Grace Gems">
+        <span class="text-sm">💎</span>
+        <span id="gemCount" class="text-xs font-bold text-gem">0</span>
+      </div>
+      <div class="text-right">
+        <div class="text-xs text-gold font-bold tracking-wider" id="levelBadge">LVL 1</div>
+        <div class="text-[10px] text-muted" id="freeStatsBadge">0 Pts</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-darkbg/95 backdrop-blur-md border-t border-line py-2 px-1 z-50">
+    <div class="max-w-xl mx-auto grid grid-cols-7 gap-0.5 text-center text-[10px]">
+      <button onclick="switchTab('home')" id="tab-home" class="nav-btn py-2 px-0.5 rounded-xl text-gold bg-panelLight flex flex-col items-center">
+        <span class="text-base">🏰</span><span>Home</span>
+      </button>
+      <button onclick="switchTab('character')" id="tab-character" class="nav-btn py-2 px-0.5 rounded-xl text-muted flex flex-col items-center hover:text-cream">
+        <span class="text-base">🛡️</span><span>Hero</span>
+      </button>
+      <button onclick="switchTab('garden')" id="tab-garden" class="nav-btn py-2 px-0.5 rounded-xl text-muted flex flex-col items-center hover:text-cream">
+        <span class="text-base">🌱</span><span>Garden</span>
+      </button>
+      <button onclick="switchTab('campaign')" id="tab-campaign" class="nav-btn py-2 px-0.5 rounded-xl text-muted flex flex-col items-center hover:text-cream">
+        <span class="text-base">🗺️</span><span>Campaign</span>
+      </button>
+      <button onclick="switchTab('arena')" id="tab-arena" class="nav-btn py-2 px-0.5 rounded-xl text-muted flex flex-col items-center hover:text-cream">
+        <span class="text-base">🧩</span><span>Arena</span>
+      </button>
+      <button onclick="switchTab('sanctuary')" id="tab-sanctuary" class="nav-btn py-2 px-0.5 rounded-xl text-muted flex flex-col items-center hover:text-cream">
+        <span class="text-base">📜</span><span>Prayer</span>
+      </button>
+      <button onclick="switchTab('bounties')" id="tab-bounties" class="nav-btn py-2 px-0.5 rounded-xl text-muted flex flex-col items-center hover:text-cream">
+        <span class="text-base">📜✨</span><span>Bounties</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- TAB 1: HOME -->
+  <section id="sec-home" class="tab-content space-y-5">
+    <div id="seasonalCardBanner" class="hidden bg-gradient-to-r from-amber-950/60 via-panel to-darkbg p-4 rounded-2xl border border-gold/50 shadow-lg flex items-center justify-between">
+      <div class="space-y-1">
+        <span class="text-[10px] text-gold uppercase tracking-widest font-bold" id="bannerEventType">Special Holiday Event</span>
+        <h3 class="font-serif text-lg font-bold text-cream" id="bannerEventTitle">Christmas / Advent Festival</h3>
+        <p class="text-xs text-muted" id="bannerEventDesc">Complete seasonal reflections for radiant rewards!</p>
+      </div>
+      <button onclick="handleSpecialEventAction()" id="bannerEventBtn" class="bg-gold hover:bg-goldHover text-darkbg font-bold py-2 px-4 rounded-xl text-xs transition shadow-md whitespace-nowrap">
+        Claim Blessing
+      </button>
+    </div>
+
+    <div class="bg-gradient-to-br from-panelLight via-panel to-darkbg p-5 rounded-2xl border border-line shadow-xl space-y-4">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="text-[10px] text-gold uppercase tracking-widest font-bold">Daily Devotional Sanctuary</span>
+          <h2 class="text-2xl font-serif text-cream font-bold mt-0.5">Abide in the Vine</h2>
+        </div>
+        <span class="text-xs bg-line/60 text-cream px-3 py-1 rounded-full font-medium" id="todayDateStr">Today</span>
+      </div>
+      
+      <div class="space-y-1">
+        <div class="flex justify-between text-xs font-semibold">
+          <span class="text-cream" id="homeXP">0 XP</span>
+          <span class="text-muted" id="homeXPNext">100 XP to Level 2</span>
+        </div>
+        <div class="w-full h-3 bg-darkbg rounded-full overflow-hidden border border-line/40">
+          <div id="homeXPBar" class="h-full bg-gradient-to-r from-leafGreen via-gold to-gem transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-line/60 flex justify-between items-center">
+        <div>
+          <span class="text-xs text-gold font-bold">Garden of Virtues</span>
+          <p class="text-[11px] text-muted" id="homeGardenSummary">0 / 6 Plots Planted</p>
+        </div>
+        <button onclick="switchTab('garden')" class="bg-panelLight hover:bg-line text-cream px-3 py-1.5 rounded-xl text-xs font-semibold transition">
+          Tend Garden →
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-3">
+      <div class="flex justify-between items-center">
+        <span class="text-xs text-gold uppercase tracking-wider font-bold">Daily Scripture Passage</span>
+        <span class="text-[10px] text-muted border border-line px-2 py-0.5 rounded">KJV</span>
+      </div>
+      <p class="font-serif text-base sm:text-lg leading-relaxed italic text-cream" id="homeVerseText">
+        "I am the vine, ye are the branches: He that abideth in me, and I in him, the same bringeth forth much fruit..."
+      </p>
+      <div class="text-xs font-bold text-gold" id="homeVerseRef">John 15:5</div>
+      <div class="pt-2 flex flex-wrap gap-2">
+        <button id="btnDailyVerse" onclick="completeDailyQuest('scripture')" class="flex-1 bg-gold hover:bg-goldHover text-darkbg font-bold py-2.5 px-4 rounded-xl text-xs transition shadow-md">
+          Reflect on Verse (+20 XP, +2 Gems, +1 Seed)
+        </button>
+        <button onclick="switchTab('arena')" class="bg-panelLight hover:bg-line text-cream font-semibold py-2.5 px-4 rounded-xl text-xs transition">
+          Scripture Arena
+        </button>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="bg-panel p-4 rounded-2xl border border-line flex flex-col justify-between space-y-3">
+        <div>
+          <span class="text-[10px] text-gold uppercase font-bold tracking-wider">Procedural Bounties</span>
+          <h3 class="text-base font-serif font-bold text-cream mt-0.5">Daily Bounty Board</h3>
+          <p class="text-xs text-muted mt-1">Fresh spiritual challenges generated every 24 hours.</p>
+        </div>
+        <button onclick="switchTab('bounties')" class="w-full bg-leafGreen hover:bg-emerald-700 text-cream font-bold py-2 px-4 rounded-xl text-xs transition">
+          📜 View Bounties
+        </button>
+      </div>
+
+      <div class="bg-panel p-4 rounded-2xl border border-line flex flex-col justify-between space-y-3">
+        <div>
+          <span class="text-[10px] text-gold uppercase font-bold tracking-wider">Sanctuary Log</span>
+          <h3 class="text-base font-serif font-bold text-cream mt-0.5">Prayer War Room</h3>
+          <p class="text-xs text-muted mt-1">Record requests, praise, and celebrate answered prayers.</p>
+        </div>
+        <button onclick="switchTab('sanctuary')" class="w-full bg-panelLight hover:bg-line text-cream font-bold py-2 px-4 rounded-xl text-xs transition">
+          🙏 Enter Prayer Room
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: HERO -->
+  <section id="sec-character" class="tab-content hidden space-y-5">
+    <div class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-4">
+      <div class="flex justify-between items-center">
+        <div>
+          <h2 class="font-serif text-xl font-bold text-cream">Character & Class Path</h2>
+          <p class="text-xs text-muted">Choose your devotional focus and allocate level-up points.</p>
+        </div>
+        <div id="statPointsNotice" class="text-xs font-bold text-gold bg-gold/10 border border-gold/30 px-3 py-1 rounded-full">
+          0 Points to Allocate
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button onclick="selectClass('Intercessor')" id="class-Intercessor" class="class-btn p-3 rounded-xl border border-line bg-darkbg text-center space-y-1 hover:border-gold transition">
+          <div class="text-xl">🙏</div>
+          <div class="text-xs font-bold text-cream">Intercessor</div>
+          <div class="text-[9px] text-muted">+20% Prayer XP</div>
+        </button>
+        <button onclick="selectClass('Scholar')" id="class-Scholar" class="class-btn p-3 rounded-xl border border-line bg-darkbg text-center space-y-1 hover:border-gold transition">
+          <div class="text-xl">📖</div>
+          <div class="text-xs font-bold text-cream">Scholar</div>
+          <div class="text-[9px] text-muted">+20% Bible XP</div>
+        </button>
+        <button onclick="selectClass('Encourager')" id="class-Encourager" class="class-btn p-3 rounded-xl border border-line bg-darkbg text-center space-y-1 hover:border-gold transition">
+          <div class="text-xl">🤝</div>
+          <div class="text-xs font-bold text-cream">Encourager</div>
+          <div class="text-[9px] text-muted">+20% Kindness XP</div>
+        </button>
+        <button onclick="selectClass('Shepherd')" id="class-Shepherd" class="class-btn p-3 rounded-xl border border-line bg-darkbg text-center space-y-1 hover:border-gold transition">
+          <div class="text-xl">🌿</div>
+          <div class="text-xs font-bold text-cream">Shepherd</div>
+          <div class="text-[9px] text-muted">+20% Garden Yield</div>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+        <div class="bg-darkbg p-3 rounded-xl border border-line">
+          <div class="text-[10px] text-muted uppercase">Wisdom</div>
+          <div class="flex justify-between items-center mt-1">
+            <span class="text-lg font-bold text-amber-400" id="valWisdom">5</span>
+            <button onclick="allocateStat('wisdom')" class="bg-line text-cream w-6 h-6 rounded-lg text-xs font-bold hover:bg-gold hover:text-darkbg">+</button>
+          </div>
+        </div>
+        <div class="bg-darkbg p-3 rounded-xl border border-line">
+          <div class="text-[10px] text-muted uppercase">Faith</div>
+          <div class="flex justify-between items-center mt-1">
+            <span class="text-lg font-bold text-purple-400" id="valFaith">5</span>
+            <button onclick="allocateStat('faith')" class="bg-line text-cream w-6 h-6 rounded-lg text-xs font-bold hover:bg-gold hover:text-darkbg">+</button>
+          </div>
+        </div>
+        <div class="bg-darkbg p-3 rounded-xl border border-line">
+          <div class="text-[10px] text-muted uppercase">Devotion</div>
+          <div class="flex justify-between items-center mt-1">
+            <span class="text-lg font-bold text-emerald-400" id="valDevotion">5</span>
+            <button onclick="allocateStat('devotion')" class="bg-line text-cream w-6 h-6 rounded-lg text-xs font-bold hover:bg-gold hover:text-darkbg">+</button>
+          </div>
+        </div>
+        <div class="bg-darkbg p-3 rounded-xl border border-line">
+          <div class="text-[10px] text-muted uppercase">Grace</div>
+          <div class="flex justify-between items-center mt-1">
+            <span class="text-lg font-bold text-sky-400" id="valGrace">5</span>
+            <button onclick="allocateStat('grace')" class="bg-line text-cream w-6 h-6 rounded-lg text-xs font-bold hover:bg-gold hover:text-darkbg">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-4">
+      <div class="flex justify-between items-center">
+        <div>
+          <h3 class="font-serif text-lg font-bold text-cream">Armor of God Paperdoll</h3>
+          <p class="text-xs text-muted">Ephesians 6:10-18 Equipment Inventory</p>
+        </div>
+        <span class="text-xs text-gold font-bold" id="equippedCount">0/6 Equipped</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" id="paperdollGrid"></div>
+    </div>
+
+    <div class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-4">
+      <div class="flex justify-between items-center">
+        <div>
+          <h3 class="font-serif text-lg font-bold text-cream">⚒️ Grace Crafting & Artifacts</h3>
+          <p class="text-xs text-muted">Spend Grace Gems (💎) to forge legendary artifacts.</p>
+        </div>
+        <span class="text-xs text-gem font-bold" id="craftGemDisplay">💎 0 Gems</span>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-3" id="craftingShopList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: GARDEN -->
+  <section id="sec-garden" class="tab-content hidden space-y-5">
+    <div class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-4">
+      <div class="flex justify-between items-center">
+        <div>
+          <span class="text-[10px] text-gold uppercase tracking-widest font-bold">Tamagotchi Growth Mechanic</span>
+          <h2 class="font-serif text-2xl font-bold text-cream">Garden of Virtues</h2>
+          <p class="text-xs text-muted mt-0.5">Plant seeds, water them daily, and harvest seasonal flora for gems.</p>
+        </div>
+        <div class="text-right">
+          <div class="text-xs font-bold text-gem" id="gardenSeedCount">🌱 0 Seeds</div>
+          <button onclick="claimGardenHarvest()" class="mt-1 bg-gold hover:bg-goldHover text-darkbg text-[10px] font-bold px-3 py-1 rounded-lg transition">Harvest Flora</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2" id="gardenPlotsGrid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: CAMPAIGN -->
+  <section id="sec-campaign" class="tab-content hidden space-y-5">
+    <div class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-4">
+      <div class="flex justify-between items-center">
+        <div>
+          <span class="text-[10px] text-gold uppercase tracking-widest font-bold">30-Day Spiritual Chapters</span>
+          <h2 class="font-serif text-2xl font-bold text-cream">Campaign World Map</h2>
+          <p class="text-xs text-muted mt-0.5">Journey through Genesis, Gospels, and Revelation tracks.</p>
+        </div>
+        <select id="campaignTrackSelect" onchange="changeCampaignTrack()" class="bg-darkbg text-cream text-xs border border-line rounded-xl px-3 py-2 outline-none focus:border-gold font-bold">
+          <option value="genesis">Genesis: Foundations</option>
+          <option value="gospels">Gospels: The True Vine</option>
+          <option value="revelation">Revelation: Victorious Hope</option>
+        </select>
+      </div>
+      <div class="w-full bg-darkbg rounded-xl border border-line p-4 relative min-h-[220px] flex items-center justify-around overflow-x-auto" id="campaignNodeMapContainer"></div>
+    </div>
+
+    <div id="battleBox" class="bg-gradient-to-b from-panelLight via-panel to-darkbg p-5 rounded-2xl border border-gold/40 shadow-xl space-y-4">
+      <div class="flex justify-between items-center">
+        <span class="text-[10px] text-gold uppercase font-bold tracking-wider" id="battleNodeTitle">Milestone Encounter</span>
+        <span id="battleStatusBadge" class="text-[10px] bg-amber-950 text-amber-200 border border-amber-800 px-2.5 py-0.5 rounded-full">Encounter</span>
+      </div>
+      <div class="space-y-1">
+        <h3 class="text-xl font-serif font-bold text-cream" id="battleEnemyName">Shadow of Uncertainty</h3>
+        <p class="text-xs text-muted leading-relaxed" id="battleEnemyDesc">A persistent whisper taunts your daily efforts. How do you respond?</p>
+      </div>
+      <div class="space-y-2 pt-2" id="battleChoices"></div>
+      <div id="battleResult" class="hidden text-xs p-4 rounded-xl bg-darkbg border border-line space-y-2">
+        <div id="battleResultMsg" class="text-cream leading-relaxed"></div>
+        <div id="battleLoot" class="text-gold font-bold flex gap-3"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: ARENA -->
+  <section id="sec-arena" class="tab-content hidden space-y-5">
+    <div class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-4">
+      <div class="flex justify-between items-center">
+        <div>
+          <span class="text-[10px] text-gold uppercase tracking-widest font-bold">Scripture Master Arena</span>
+          <h2 class="font-serif text-2xl font-bold text-cream">Word & Wisdom Trials</h2>
+          <p class="text-xs text-muted mt-0.5">Test your knowledge across Scramble, Fill-in-the-Blank, and Speed Recall.</p>
+        </div>
+        <div class="flex gap-1 bg-darkbg p-1 rounded-xl border border-line">
+          <button onclick="setArenaMode('scramble')" id="mode-btn-scramble" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gold text-darkbg transition">Scramble</button>
+          <button onclick="setArenaMode('blank')" id="mode-btn-blank" class="px-3 py-1.5 rounded-lg text-xs font-bold text-muted hover:text-cream transition">Fill Blank</button>
+          <button onclick="setArenaMode('speed')" id="mode-btn-speed" class="px-3 py-1.5 rounded-lg text-xs font-bold text-muted hover:text-cream transition">Speed Recall</button>
+        </div>
+      </div>
+      <div class="bg-darkbg p-5 rounded-2xl border border-line space-y-4" id="arenaGameBox"></div>
+    </div>
+  </section>
+
+  <!-- TAB 6: SANCTUARY PRAYER -->
+  <section id="sec-sanctuary" class="tab-content hidden space-y-5">
+    <div class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-4">
+      <h2 class="font-serif text-xl font-bold text-cream">Prayer War Room</h2>
+      <p class="text-xs text-muted">Write prayers, praise, or intercessions. Celebrate answered prayers!</p>
+      <div class="space-y-3">
+        <div class="flex gap-2">
+          <select id="journalCategory" class="bg-darkbg text-cream text-xs border border-line rounded-xl px-3 py-2 outline-none focus:border-gold font-bold">
+            <option value="Supplication">🙏 Supplication / Request</option>
+            <option value="Praise">🙌 Praise & Thanksgiving</option>
+            <option value="Intercession">👥 Intercession for Others</option>
+            <option value="Answered">✨ Answered Prayer</option>
+          </select>
+        </div>
+        <textarea id="journalInput" class="w-full bg-darkbg text-cream border border-line rounded-xl p-3 text-xs sm:text-sm focus:outline-none focus:border-gold" rows="3" placeholder="Lord, today I lift up..."></textarea>
+        <button onclick="saveJournalEntry()" class="w-full bg-gold hover:bg-goldHover text-darkbg font-bold py-2.5 px-4 rounded-xl text-xs transition shadow-md">
+          Save Prayer Entry (first each day: +15 XP, +1 Seed)
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-serif text-lg font-bold text-cream">Prayer & Praise Archive</h3>
+        <span class="text-xs text-muted" id="journalCountDisplay">0 Entries</span>
+      </div>
+      <div class="space-y-3" id="journalList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 7: BOUNTIES -->
+  <section id="sec-bounties" class="tab-content hidden space-y-5">
+    <div class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-4">
+      <div class="flex justify-between items-center">
+        <div>
+          <span class="text-[10px] text-gold uppercase tracking-widest font-bold">Procedural Generation Engine</span>
+          <h2 class="font-serif text-2xl font-bold text-cream">Daily Bounty Board</h2>
+          <p class="text-xs text-muted mt-0.5">Fresh spiritual disciplines and study tasks generated every 24 hours.</p>
+        </div>
+        <span class="text-xs bg-gold/10 text-gold border border-gold/30 px-3 py-1 rounded-full font-bold" id="bountyStatusBadge">0/3 Completed</span>
+      </div>
+      <div class="space-y-3" id="bountyList"></div>
+    </div>
+
+    <div class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-3">
+      <h3 class="font-serif text-sm font-bold text-cream">Data & Backup Tools</h3>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="exportData()" class="bg-panelLight hover:bg-line text-cream text-xs font-semibold py-2 px-3 rounded-xl transition">📥 Export Data JSON</button>
+        <button onclick="document.getElementById('importFile').click()" class="bg-panelLight hover:bg-line text-cream text-xs font-semibold py-2 px-3 rounded-xl transition">📤 Import Data JSON</button>
+        <input type="file" id="importFile" class="hidden" accept=".json" onchange="importData(event)">
+        <button onclick="resetData()" class="bg-danger/10 hover:bg-danger/20 text-danger text-xs font-semibold py-2 px-3 rounded-xl transition border border-danger/30">🗑 Reset Progress</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 bg-cream text-darkbg font-bold text-xs px-4 py-2.5 rounded-full shadow-2xl opacity-0 pointer-events-none transition-all duration-300 z-50 text-center max-w-xs">
+    Notification
+  </div>
+
+  <script>
+    'use strict';
+
+    const SAVE_KEY = 'abide_fixed_complete_save_v1';
+
+    const ARMOR_DEFS = [
+      { id: 'belt', name: 'Belt of Truth', ref: 'Ephesians 6:14', icon: '🎗️', rarity: 'uncommon', reqLevel: 1, stat: 'Wisdom +8', desc: 'Buckle truth tightly around your heart.' },
+      { id: 'breastplate', name: 'Breastplate of Righteousness', ref: 'Ephesians 6:14', icon: '🛡️', rarity: 'uncommon', reqLevel: 2, stat: 'Faith +8', desc: 'Guards the vital organs against guilt & accusation.' },
+      { id: 'shoes', name: 'Shoes of Peace', ref: 'Ephesians 6:15', icon: '👟', rarity: 'rare', reqLevel: 3, stat: 'Grace +10', desc: 'Eager readiness from the Gospel of Peace.' },
+      { id: 'shield', name: 'Shield of Faith', ref: 'Ephesians 6:16', icon: '🛡️✨', rarity: 'rare', reqLevel: 4, stat: 'Faith +12', desc: 'Extinguishes all flaming darts of uncertainty.' },
+      { id: 'helmet', name: 'Helmet of Salvation', ref: 'Ephesians 6:17', icon: '🪖', rarity: 'radiant', reqLevel: 5, stat: 'Devotion +15', desc: 'Protects the mind with hope of eternal redemption.' },
+      { id: 'sword', name: 'Sword of the Spirit', ref: 'Ephesians 6:17', icon: '⚔️', rarity: 'radiant', reqLevel: 6, stat: 'Wisdom +15', desc: 'The active, living Word of God.' }
+    ];
+
+    const CAMPAIGN_TRACKS = {
+      genesis: [
+        { id: 'g1', name: 'Creation & Order', enemy: 'Chaos of Distraction', desc: 'God spoke light into the darkness. Bring order to your morning routine.', choices: [{ text: 'Start with 5 minutes of focused silence', stat: 'devotion', msg: 'Peace and divine order flood your mind.' }] },
+        { id: 'g2', name: 'Walk in Fellowship', enemy: 'Isolation', desc: 'Walking closely with the Creator in the cool of the day.', choices: [{ text: 'Offer a prayer of thanksgiving for creation', stat: 'grace', msg: 'Your heart overflows with gratitude.' }] },
+        { id: 'g3', name: 'Rainbow Covenant', enemy: 'Doubt of Provision', desc: 'Remembering God\'s faithful promises through every storm.', choices: [{ text: 'Stand firm on His steadfast promises', stat: 'faith', msg: 'Confidence in God\'s faithfulness anchors your spirit.' }] }
+      ],
+      gospels: [
+        { id: 'go1', name: 'The True Vine', enemy: 'Self-Reliance', desc: 'Apart from Christ we can do nothing; abide in His love.', choices: [{ text: 'Abide deeply in prayer and meditation', stat: 'wisdom', msg: 'Life-giving sap flows from the Vine into you!' }] },
+        { id: 'go2', name: 'Sermon on the Mount', enemy: 'Pride & Anger', desc: 'Embracing meekness, mercy, and peacemaking.', choices: [{ text: 'Choose humility and grace toward others', stat: 'grace', msg: 'You shine as a light in a weary world.' }] },
+        { id: 'go3', name: 'The Great Commission', enemy: 'Fear of Sharing', desc: 'Go therefore and make disciples of all nations.', choices: [{ text: 'Encourage someone with a scripture', stat: 'faith', msg: 'You bear much lasting fruit for the Kingdom.' }] }
+      ],
+      revelation: [
+        { id: 'r1', name: 'Alpha and Omega', enemy: 'Anxiety for Future', desc: 'He holds tomorrow in His hands with absolute victory.', choices: [{ text: 'Surrender tomorrow into His sovereign care', stat: 'devotion', msg: 'Eternal peace guards your heart.' }] },
+        { id: 'r2', name: 'White Robes of Victory', enemy: 'Accusation', desc: 'Overcoming by the blood of the Lamb and the word of your testimony.', choices: [{ text: 'Declare your victory in Christ', stat: 'faith', msg: 'Every chain of discouragement shatters.' }] },
+        { id: 'r3', name: 'The New Jerusalem', enemy: 'Temporal Sorrows', desc: 'Looking forward to the eternal dwelling place of God with man.', choices: [{ text: 'Rejoice in eternal hope', stat: 'wisdom', msg: 'Your joy is complete and everlasting.' }] }
+      ]
+    };
+
+    const ARENA_VERSES = [
+      { ref: 'Philippians 4:13', text: 'I can do all things through Christ who strengtheneth me.', target: 'Christ', options: ['God', 'Christ', 'Faith', 'Grace'] },
+      { ref: 'Proverbs 3:5', text: 'Trust in the Lord with all thine heart; and lean not unto thine own understanding.', target: 'Lord', options: ['Lord', 'might', 'soul', 'strength'] },
+      { ref: 'Psalm 119:105', text: 'Thy word is a lamp unto my feet, and a light unto my path.', target: 'lamp', options: ['shield', 'lamp', 'sword', 'guide'] }
+    ];
+
+    function getTodayStr() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function defaultState() {
+      return {
+        xp: 0,
+        gems: 20,
+        lastDate: getTodayStr(),
+        streak: 1,
+        playerClass: 'Intercessor',
+        freeStats: 2,
+        stats: { wisdom: 5, faith: 5, devotion: 5, grace: 5 },
+        equippedArmor: ['belt'],
+        craftingUnlocked: [],
+        seeds: 4,
+        harvestCount: 0,
+        garden: [
+          { seeded: true, type: 'Poinsettia', stage: 2, plantedDate: getTodayStr(), wateredToday: false },
+          { seeded: true, type: 'Lily', stage: 1, plantedDate: getTodayStr(), wateredToday: false },
+          { seeded: false, type: '', stage: 0, plantedDate: '', wateredToday: false },
+          { seeded: false, type: '', stage: 0, plantedDate: '', wateredToday: false },
+          { seeded: false, type: '', stage: 0, plantedDate: '', wateredToday: false },
+          { seeded: false, type: '', stage: 0, plantedDate: '', wateredToday: false }
+        ],
+        completedQuests: {},
+        completedEncounters: {},
+        completedArena: {},
+        completedBounties: {},
+        journal: []
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const today = getTodayStr();
+
+        if (parsed.lastDate && parsed.lastDate !== today) {
+          const lastD = new Date(parsed.lastDate);
+          const currD = new Date(today);
+          const diffDays = Math.round((currD - lastD) / (1000 * 60 * 60 * 24));
+          if (diffDays === 1) {
+            parsed.streak = (parsed.streak || 1) + 1;
+            parsed.seeds = (parsed.seeds || 0) + 1;
+          } else if (diffDays > 1) {
+            parsed.streak = ((parsed.shields||0)>0&&diffDays===2)?(parsed.shields--,parsed.shieldUsed=true,(parsed.streak||1)+1):1;
+          }
+          parsed.lastDate = today;
+          if (parsed.garden) {
+            parsed.garden.forEach(p => p.wateredToday = false);
+          }
+        }
+        return { ...defaultState(), ...parsed };
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        state.lastDate = getTodayStr();
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Save error', e);
+      }
+      renderAll();
+    }
+
+    function checkSeasonalAndSpecialDays() {
+      const now = new Date();
+      const month = now.getMonth();
+      const date = now.getDate();
+      const dayOfWeek = now.getDay();
+
+      let eventType = null;
+      let eventTitle = '';
+      let eventDesc = '';
+
+      if (month === 11 && date >= 15 && date <= 26) {
+        eventType = 'christmas';
+        eventTitle = '🎄 Christmas / Advent Festival';
+        eventDesc = 'Celebrate the birth of Christ! Complete special Bethlehem Star reflections for radiant rewards.';
+      } else if (month === 9 && date === 31) {
+        eventType = 'halloween_reformation';
+        eventTitle = '🛡️ Reformation & Light Day';
+        eventDesc = 'Shine the light of truth! Complete Light Over Darkness trials for double wisdom.';
+      } else if (month === 0 && date === 1) {
+        eventType = 'new_year';
+        eventTitle = '✨ New Year\'s Epiphany Vision';
+        eventDesc = 'Set your spiritual vision for the year ahead with grace and renewed devotion.';
+      } else if (dayOfWeek === 0) {
+        eventType = 'sunday';
+        eventTitle = '⛪ Sabbath Rest & Communion Sunday';
+        eventDesc = 'Enjoy Sabbath rest! All XP gains today feature a 1.5x multiplier.';
+      } else if (dayOfWeek === 3) {
+        eventType = 'wednesday';
+        eventTitle = '🌿 Midweek Recharge & Prayer Circle';
+        eventDesc = 'Gather for midweek prayer and fellowship bounties.';
+      }
+
+      const card = document.getElementById('seasonalCardBanner');
+      if (card && eventType) {
+        card.classList.remove('hidden');
+        document.getElementById('bannerEventType').textContent = eventTitle;
+        document.getElementById('bannerEventTitle').textContent = eventTitle;
+        document.getElementById('bannerEventDesc').textContent = eventDesc;
+      } else if (card) {
+        card.classList.add('hidden');
+      }
+    }
+
+    function handleSpecialEventAction() {
+      const today = getTodayStr();
+      const key = `${today}_special_blessing`;
+      if (state.completedQuests[key]) {
+        showToast('Special blessing already claimed today!');
+        return;
+      }
+      state.completedQuests[key] = true;
+      addXP(50, 'devotion', 5, 5, 2);
+      confetti({ particleCount: 100, spread: 80, origin: { y: 0.6 } });
+      showToast('🌟 Special Seasonal Blessing Claimed! +50 XP, +5 Gems, +2 Seeds');
+    }
+
+    function getDailyBounties() {
+      const today = getTodayStr();
+      let seed = 0;
+      for (let i = 0; i < today.length; i++) seed += today.charCodeAt(i);
+
+      const pool = [
+        { id: 'b1', title: 'Midweek Intercession', desc: 'Lift up 3 friends or family members in quiet prayer.', xp: 25, gems: 3, stat: 'devotion' },
+        { id: 'b2', title: 'Psalm Meditation', desc: 'Read and meditate on Psalm 23 slowly.', xp: 20, gems: 2, stat: 'wisdom' },
+        { id: 'b3', title: 'Act of Quiet Generosity', desc: 'Do a helpful chore or encourage someone anonymously.', xp: 30, gems: 4, stat: 'grace' },
+        { id: 'b4', title: 'Scripture Memory Recall', desc: 'Recite a favorite Bible verse from memory.', xp: 25, gems: 3, stat: 'faith' }
+      ];
+
+      const b1 = pool[seed % pool.length];
+      const b2 = pool[(seed + 1) % pool.length];
+      const b3 = pool[(seed + 2) % pool.length];
+      return [b1, b2, b3];
+    }
+
+    function renderBounties() {
+      const container = document.getElementById('bountyList');
+      if (!container) return;
+      
+      const bounties = getDailyBounties();
+      const today = getTodayStr();
+      let doneCount = 0;
+
+      container.innerHTML = bounties.map(b => {
+        const key = `${today}_bounty_${b.id}`;
+        const isDone = !!state.completedBounties[key];
+        if (isDone) doneCount++;
+
+        return `
+          <div class="p-3.5 bg-darkbg rounded-xl border border-line flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <button onclick="completeBounty('${b.id}')" ${isDone ? 'disabled' : ''} class="w-7 h-7 rounded-lg border flex items-center justify-center font-bold text-xs ${isDone ? 'bg-leafGreen border-leafGreen text-cream' : 'border-line text-transparent hover:border-gold'}">
+                ${isDone ? '✓' : ''}
+              </button>
+              <div>
+                <div class="text-xs sm:text-sm font-bold ${isDone ? 'line-through text-muted' : 'text-cream'}">${b.title}</div>
+                <div class="text-[10px] sm:text-xs text-muted">${b.desc}</div>
+              </div>
+            </div>
+            <div class="text-right text-xs">
+              ${isDone ? '<span class="text-leafGreen font-semibold">Done ✓</span>' : `<span class="text-gold font-bold">+${b.xp} XP</span><div class="text-[10px] text-gem font-semibold">+${b.gems} 💎</div>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const badge = document.getElementById('bountyStatusBadge');
+      if (badge) {
+        badge.textContent = `${doneCount}/${bounties.length} Completed`;
+      }
+    }
+
+    function completeBounty(id) {
+      const today = getTodayStr();
+      const key = `${today}_bounty_${id}`;
+      if (state.completedBounties[key]) return;
+
+      const bounties = getDailyBounties();
+      const b = bounties.find(x => x.id === id);
+      if (!b) return;
+
+      state.completedBounties[key] = true;
+      addXP(b.xp, b.stat, 2, b.gems, 1);
+      showToast(`📜 Bounty Completed! +${b.xp} XP, +${b.gems} Gems, +1 Seed`);
+      renderBounties();
+    }
+
+    function getLevel(xp) { return Math.floor(xp / 100) + 1; }
+
+    function getPlayerTitle(level) {
+      if (level >= 10) return 'Overcomer in Christ';
+      if (level >= 7) return 'Warrior of Light';
+      if (level >= 4) return 'Faithful Disciple';
+      if (level >= 2) return 'Seeker of Truth';
+      return 'Novice Seeker';
+    }
+
+    function addXP(amount, statType = null, statAmount = 0, gemReward = 0, seedReward = 0) {
+      const oldLevel = getLevel(state.xp);
+      let finalXP = amount;
+
+      const dayOfWeek = new Date().getDay();
+      if (dayOfWeek === 0) finalXP = Math.round(finalXP * 1.5);
+
+      if (state.playerClass === 'Intercessor' && statType === 'devotion') finalXP = Math.round(finalXP * 1.2);
+      if (state.playerClass === 'Scholar' && statType === 'wisdom') finalXP = Math.round(finalXP * 1.2);
+      if (state.playerClass === 'Encourager' && statType === 'grace') finalXP = Math.round(finalXP * 1.2);
+
+      state.xp += finalXP;
+      state.gems += gemReward;
+      state.seeds += (state.playerClass === 'Shepherd' ? seedReward + 1 : seedReward);
+
+      if (statType && state.stats[statType] !== undefined) {
+        state.stats[statType] += statAmount;
+      }
+
+      const newLevel = getLevel(state.xp);
+      if (newLevel > oldLevel) {
+        state.freeStats += 2;
+        showToast(`🎉 LEVEL UP! Reached Level ${newLevel}! +2 Stat Points!`);
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      }
+      saveState();
+    }
+
+    function selectClass(className) {
+      state.playerClass = className;
+      saveState();
+      showToast(`Devotional Path set to ${className}!`);
+    }
+
+    function allocateStat(stat) {
+      if (state.freeStats <= 0) {
+        showToast('No free stat points available! Level up to earn more.');
+        return;
+      }
+      state.freeStats--;
+      state.stats[stat]++;
+      saveState();
+      showToast(`+1 ${stat.toUpperCase()} allocated!`);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.nav-btn').forEach(el => {
+        el.classList.remove('text-gold', 'bg-panelLight');
+        el.classList.add('text-muted');
+      });
+
+      const target = document.getElementById(`sec-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      const activeBtn = document.getElementById(`tab-${tabId}`);
+      if (activeBtn) {
+        activeBtn.classList.add('text-gold', 'bg-panelLight');
+        activeBtn.classList.remove('text-muted');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderAll() {
+      checkSeasonalAndSpecialDays();
+      const level = getLevel(state.xp);
+      const title = getPlayerTitle(level);
+
+      document.getElementById('playerTitle').textContent = title;
+      document.getElementById('playerClassDisplay').textContent = `Class: ${state.playerClass}`;
+      document.getElementById('levelBadge').textContent = `LVL ${level}`;
+      document.getElementById('streakBadge').textContent = `🔥 ${state.streak} Day Streak`;
+      document.getElementById('gemCount').textContent = state.gems;
+      document.getElementById('freeStatsBadge').textContent = `${state.freeStats} Pts`;
+
+      document.getElementById('homeXP').textContent = `${state.xp} XP`;
+      const intoLevel = state.xp % 100;
+      document.getElementById('homeXPNext').textContent = `${100 - intoLevel} XP to Level ${level + 1}`;
+      document.getElementById('homeXPBar').style.width = `${intoLevel}%`;
+      document.getElementById('todayDateStr').textContent = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+
+      const plantedPlots = state.garden.filter(p => p.seeded).length;
+      document.getElementById('homeGardenSummary').textContent = `${plantedPlots} / 6 Plots Planted`;
+
+      renderCharacterStats();
+      renderPaperdoll(level);
+      renderCraftingShop();
+      renderGarden();
+      renderCampaignMap();
+      renderArena();
+      renderJournal();
+      renderBounties();
+    }
+
+    function renderCharacterStats() {
+      document.getElementById('valWisdom').textContent = state.stats.wisdom;
+      document.getElementById('valFaith').textContent = state.stats.faith;
+      document.getElementById('valDevotion').textContent = state.stats.devotion;
+      document.getElementById('valGrace').textContent = state.stats.grace;
+      document.getElementById('statPointsNotice').textContent = `${state.freeStats} Stat Points Free`;
+
+      document.querySelectorAll('.class-btn').forEach(btn => {
+        btn.classList.remove('border-gold', 'bg-panelLight');
+      });
+      const activeClassBtn = document.getElementById(`class-${state.playerClass}`);
+      if (activeClassBtn) activeClassBtn.classList.add('border-gold', 'bg-panelLight');
+    }
+
+    function renderPaperdoll(level) {
+      const container = document.getElementById('paperdollGrid');
+      let equippedCount = 0;
+
+      container.innerHTML = ARMOR_DEFS.map(a => {
+        const isUnlocked = level >= a.reqLevel || state.craftingUnlocked.includes(a.id);
+        const isEquipped = state.equippedArmor.includes(a.id);
+        if (isEquipped) equippedCount++;
+
+        return `
+          <div class="bg-darkbg p-3 rounded-xl border ${isEquipped ? 'border-gold shadow-lg' : 'border-line opacity-50'} flex flex-col justify-between space-y-2">
+            <div>
+              <div class="flex justify-between items-start">
+                <span class="text-xl">${a.icon}</span>
+                <span class="text-[9px] uppercase px-1.5 py-0.5 rounded border rarity-${a.rarity}">${a.rarity}</span>
+              </div>
+              <div class="font-serif font-bold text-xs mt-1 ${isEquipped ? 'text-gold' : 'text-cream'}">${a.name}</div>
+              <div class="text-[10px] text-muted">${a.ref}</div>
+              <div class="text-[10px] text-gold font-semibold mt-1">${a.stat}</div>
+            </div>
+            <div class="pt-2 border-t border-line/40 flex justify-between items-center text-[10px]">
+              ${isUnlocked ? 
+                `<button onclick="toggleArmor('${a.id}')" class="w-full py-1 rounded text-[10px] font-bold ${isEquipped ? 'bg-line text-cream' : 'bg-gold text-darkbg'}">
+                  ${isEquipped ? 'Unequip' : 'Equip Piece'}
+                </button>` : 
+                `<span class="text-muted italic">Requires LVL ${a.reqLevel}</span>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('equippedCount').textContent = `${equippedCount}/6 Equipped`;
+    }
+
+    function toggleArmor(id) {
+      const idx = state.equippedArmor.indexOf(id);
+      if (idx >= 0) {
+        state.equippedArmor.splice(idx, 1);
+        showToast('Piece unequipped.');
+      } else {
+        state.equippedArmor.push(id);
+        showToast('Piece equipped!');
+      }
+      saveState();
+    }
+
+    function renderCraftingShop() {
+      const container = document.getElementById('craftingShopList');
+      document.getElementById('craftGemDisplay').textContent = `💎 ${state.gems} Gems`;
+
+      const crafts = [
+        { id: 'sword', name: 'Forged Sword of Spirit', cost: 15, stat: 'Wisdom +15', icon: '⚔️' },
+        { id: 'helmet', name: 'Radiant Salvation Helm', cost: 12, stat: 'Devotion +15', icon: '🪖' }
+      ];
+
+      container.innerHTML = crafts.map(c => {
+        const isOwned = state.craftingUnlocked.includes(c.id);
+        return `
+          <div class="bg-darkbg p-3 rounded-xl border border-line flex justify-between items-center">
+            <div class="flex items-center gap-2">
+              <span class="text-xl">${c.icon}</span>
+              <div>
+                <div class="text-xs font-bold text-cream">${c.name}</div>
+                <div class="text-[10px] text-gold">${c.stat}</div>
+              </div>
+            </div>
+            <button onclick="craftGear('${c.id}', ${c.cost})" ${isOwned ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-bold ${isOwned ? 'bg-line text-muted' : 'bg-gem text-darkbg hover:bg-teal-300'}">
+              ${isOwned ? 'Unlocked' : `Forge 💎 ${c.cost}`}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function craftGear(id, cost) {
+      if (state.gems < cost) {
+        showToast('Not enough Grace Gems! Complete daily quests to earn more.');
+        return;
+      }
+      state.gems -= cost;
+      state.craftingUnlocked.push(id);
+      state.equippedArmor.push(id);
+      showToast('⚒️ Armor forged and equipped!');
+      saveState();
+    }
+
+    function renderGarden() {
+      document.getElementById('gardenSeedCount').textContent = `🌱 ${state.seeds} Seeds`;
+      const container = document.getElementById('gardenPlotsGrid');
+
+      container.innerHTML = state.garden.map((plot, idx) => {
+        if (!plot.seeded) {
+          return `
+            <div class="bg-darkbg p-4 rounded-xl border border-dashed border-line flex flex-col items-center justify-center text-center space-y-2">
+              <span class="text-2xl">🕳️</span>
+              <div class="text-xs font-bold text-muted">Empty Plot</div>
+              <button onclick="plantSeed(${idx})" class="bg-panelLight hover:bg-line text-cream text-[10px] font-semibold px-3 py-1.5 rounded-lg transition">Plant Seed 🌱</button>
+            </div>
+          `;
+        }
+
+        const stages = ['🌱 Sprout', '🌿 Growing', '🌺 Blooming'];
+        const stageName = stages[Math.min(plot.stage, 2)];
+
+        return `
+          <div class="bg-darkbg p-4 rounded-xl border border-gold/40 flex flex-col justify-between space-y-2 text-center">
+            <div>
+              <span class="text-3xl">${plot.stage >= 2 ? '🌺' : (plot.stage === 1 ? '🌿' : '🌱')}</span>
+              <div class="text-xs font-bold text-cream mt-1">${plot.type}</div>
+              <div class="text-[10px] text-gold">${stageName}</div>
+            </div>
+            <button onclick="waterPlot(${idx})" ${plot.wateredToday ? 'disabled' : ''} class="w-full py-1.5 rounded-lg text-[10px] font-bold ${plot.wateredToday ? 'bg-line text-muted' : 'bg-leafGreen text-cream hover:bg-emerald-700'}">
+              ${plot.wateredToday ? 'Watered Today ✓' : 'Water Plot 💧'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function plantSeed(idx) {
+      if (state.seeds <= 0) {
+        showToast('No seeds available! Complete daily scripture reflections or prayer entries to earn seeds.');
+        return;
+      }
+      state.seeds--;
+      const seasonalFlora = ['Poinsettia', 'Spring Lily', 'Harvest Pumpkin', 'Olive Branch', 'Vine Flower'];
+      const randomFlora = seasonalFlora[Math.floor(Math.random() * seasonalFlora.length)];
+      state.garden[idx] = { seeded: true, type: randomFlora, stage: 0, plantedDate: getTodayStr(), wateredToday: true };
+      showToast(`🌱 Planted a ${randomFlora} seed!`);
+      saveState();
+    }
+
+    function waterPlot(idx) {
+      const plot = state.garden[idx];
+      if (plot.wateredToday) return;
+
+      plot.wateredToday = true;
+      plot.stage = Math.min(plot.stage + 1, 2);
+      addXP(10, 'devotion', 1, 1);
+      showToast('💧 Plant watered! It grows stronger.');
+      saveState();
+    }
+
+    function claimGardenHarvest() {
+      let gemBonus = 0;
+      state.garden.forEach(plot => {
+        if (plot.seeded && plot.stage >= 2) {
+          gemBonus += 4;
+          plot.stage = 1;
+        }
+      });
+
+      if (gemBonus === 0) {
+        showToast('No mature seasonal flora ready for harvest yet! Water your plants daily.');
+        return;
+      }
+
+      state.gems += gemBonus;
+      state.harvestCount = (state.harvestCount || 0) + 1;
+      confetti({ particleCount: 70, spread: 60 });
+      showToast(`🌿 Harvested +${gemBonus} Grace Gems from your seasonal garden!`);
+      saveState();
+    }
+
+    let activeCampaignTrack = 'genesis';
+    let activeCampaignNodeIdx = 0;
+
+    function changeCampaignTrack() {
+      activeCampaignTrack = document.getElementById('campaignTrackSelect').value;
+      activeCampaignNodeIdx = 0;
+      renderCampaignMap();
+    }
+
+    function renderCampaignMap() {
+      const nodes = CAMPAIGN_TRACKS[activeCampaignTrack];
+      const container = document.getElementById('campaignNodeMapContainer');
+      const today = getTodayStr();
+
+      container.innerHTML = nodes.map((node, idx) => {
+        const key = `${activeCampaignTrack}_${today}_${node.id}`;
+        const isDone = !!state.completedEncounters[key];
+        const isActive = activeCampaignNodeIdx === idx;
+
+        return `
+          <button onclick="selectCampaignNode(${idx})" class="flex flex-col items-center gap-1 group focus:outline-none">
+            <div class="w-12 h-12 rounded-2xl bg-panelLight border-2 ${isDone ? 'border-leafGreen bg-leafGreen/20' : (isActive ? 'border-gold node-pulse' : 'border-line')} flex items-center justify-center text-xl shadow-lg group-hover:scale-110 transition">
+              ${isDone ? '✓' : (idx === 0 ? '📜' : (idx === 1 ? '✝️' : '👑'))}
+            </div>
+            <span class="text-[11px] font-bold ${isActive ? 'text-gold' : 'text-cream'}">${node.name}</span>
+            <span class="text-[9px] ${isDone ? 'text-leafGreen' : 'text-muted'}">${isDone ? 'Completed' : 'Milestone ' + (idx + 1)}</span>
+          </button>
+        `;
+      }).join('');
+
+      selectCampaignNode(activeCampaignNodeIdx);
+    }
+
+    function selectCampaignNode(idx) {
+      activeCampaignNodeIdx = idx;
+      const node = CAMPAIGN_TRACKS[activeCampaignTrack][idx];
+      const today = getTodayStr();
+      const key = `${activeCampaignTrack}_${today}_${node.id}`;
+      const isDone = !!state.completedEncounters[key];
+
+      document.getElementById('battleNodeTitle').textContent = node.name;
+      document.getElementById('battleEnemyName').textContent = node.enemy;
+      document.getElementById('battleEnemyDesc').textContent = node.desc;
+
+      const badge = document.getElementById('battleStatusBadge');
+      const resBox = document.getElementById('battleResult');
+      const choicesBox = document.getElementById('battleChoices');
+
+      if (isDone) {
+        badge.textContent = 'Completed Today';
+        badge.className = 'text-[10px] bg-emerald-950 text-emerald-200 border border-emerald-800 px-2.5 py-0.5 rounded-full';
+        resBox.classList.remove('hidden');
+        document.getElementById('battleResultMsg').textContent = 'You have already completed this milestone today. Return tomorrow!';
+        document.getElementById('battleLoot').textContent = '';
+        choicesBox.innerHTML = '';
+      } else {
+        badge.textContent = 'Active Encounter';
+        badge.className = 'text-[10px] bg-amber-950 text-amber-200 border border-amber-800 px-2.5 py-0.5 rounded-full';
+        resBox.classList.add('hidden');
+        choicesBox.innerHTML = node.choices.map((c, i) => `
+          <button onclick="resolveCampaignBattle(${idx})" class="w-full text-left bg-darkbg hover:bg-panelLight p-3 rounded-xl border border-line text-xs font-semibold text-cream transition">
+            ${c.text}
+          </button>
+        `).join('');
+      }
+    }
+
+    function resolveCampaignBattle(idx) {
+      const today = getTodayStr();
+      const node = CAMPAIGN_TRACKS[activeCampaignTrack][idx];
+      const key = `${activeCampaignTrack}_${today}_${node.id}`;
+
+      if (state.completedEncounters[key]) {
+        showToast('Already completed today.');
+        return;
+      }
+
+      const choice = node.choices[0];
+      state.completedEncounters[key] = true;
+
+      const resBox = document.getElementById('battleResult');
+      document.getElementById('battleResultMsg').textContent = choice.msg;
+      document.getElementById('battleLoot').textContent = 'Rewards: +35 XP • +4 Gems • +1 Seed';
+      resBox.classList.remove('hidden');
+
+      addXP(35, choice.stat, 3, 4, 1);
+      confetti({ particleCount: 60, spread: 50 });
+      renderCampaignMap();
+    }
+
+    let arenaMode = 'scramble';
+    let selectedWord = '';
+
+    function setArenaMode(mode) {
+      arenaMode = mode;
+      document.querySelectorAll('#sec-arena button[id^="mode-btn-"]').forEach(b => {
+        b.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-muted hover:text-cream transition';
+      });
+      document.getElementById(`mode-btn-${mode}`).className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-gold text-darkbg transition';
+      renderArena();
+    }
+
+    function renderArena() {
+      const box = document.getElementById('arenaGameBox');
+      const today = getTodayStr();
+      const key = `${today}_arena_${arenaMode}`;
+      const isDone = !!state.completedArena[key];
+
+      if (isDone) {
+        box.innerHTML = `
+          <div class="text-center py-8 space-y-2">
+            <span class="text-3xl">✨</span>
+            <h3 class="text-base font-serif font-bold text-cream">Trial Completed Today</h3>
+            <p class="text-xs text-muted">You have already completed the ${arenaMode} trial today. Come back tomorrow!</p>
+          </div>
+        `;
+        return;
+      }
+
+      const q = ARENA_VERSES[0];
+      if (arenaMode === 'scramble' || arenaMode === 'blank') {
+        box.innerHTML = `
+          <div class="text-xs text-gold font-bold">${q.ref}</div>
+          <div class="text-sm font-serif italic text-cream">"${q.text.replace(q.target, '______')}"</div>
+          <div class="flex flex-wrap gap-2 py-2">
+            ${q.options.map(w => `<button onclick="selectArenaWord('${w}')" class="arena-opt-btn bg-panelLight border border-line px-3 py-1.5 rounded-xl text-xs font-semibold text-cream hover:border-gold">${w}</button>`).join('')}
+          </div>
+          <button onclick="submitArena('${key}')" class="w-full bg-gold hover:bg-goldHover text-darkbg font-bold py-2.5 rounded-xl text-xs transition">Submit Answer (+25 XP)</button>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="text-xs text-gold font-bold">Speed Recall Challenge</div>
+          <div class="text-xs text-cream leading-relaxed">Recall the missing word for: <em>${q.ref}</em></div>
+          <input type="text" id="speedRecallInput" class="w-full bg-panel text-cream border border-line rounded-xl p-2.5 text-xs outline-none focus:border-gold" placeholder="Type missing word...">
+          <button onclick="submitSpeedRecall('${key}', '${q.target}')" class="w-full bg-gold hover:bg-goldHover text-darkbg font-bold py-2.5 rounded-xl text-xs transition">Submit Recall (+30 XP)</button>
+        `;
+      }
+      selectedWord = '';
+    }
+
+    function selectArenaWord(w) {
+      selectedWord = w;
+      document.querySelectorAll('.arena-opt-btn').forEach(b => b.classList.remove('border-gold', 'bg-gold', 'text-darkbg'));
+      event.target.classList.add('border-gold', 'bg-gold', 'text-darkbg');
+    }
+
+    function submitArena(key) {
+      const q = ARENA_VERSES[0];
+      if (selectedWord.toLowerCase() === q.target.toLowerCase()) {
+        state.completedArena[key] = true;
+        addXP(25, 'wisdom', 2, 2, 1);
+        showToast('🎉 Trial Passed! +25 XP, +2 Gems, +1 Seed');
+        confetti({ particleCount: 50 });
+        renderArena();
+      } else {
+        showToast('❌ Incorrect word. Try again!');
+      }
+    }
+
+    function submitSpeedRecall(key, target) {
+      const val = document.getElementById('speedRecallInput').value.trim();
+      if (val.toLowerCase() === target.toLowerCase()) {
+        state.completedArena[key] = true;
+        addXP(30, 'wisdom', 3, 3, 1);
+        showToast('🎉 Speed Recall Successful! +30 XP, +3 Gems, +1 Seed');
+        confetti({ particleCount: 60 });
+        renderArena();
+      } else {
+        showToast('❌ Incorrect word.');
+      }
+    }
+
+    function completeDailyQuest(id) {
+      const today = getTodayStr();
+      const key = `${today}_${id}`;
+      if (state.completedQuests[key]) {
+        showToast('Already completed today.');
+        return;
+      }
+      state.completedQuests[key] = true;
+      addXP(20, 'wisdom', 2, 2, 1);
+      showToast('✨ Verse Reflected! +20 XP, +2 Gems, +1 Seed');
+      const btn = document.getElementById('btnDailyVerse');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Verse Reflected Today ✓';
+        btn.className = 'flex-1 bg-line text-muted font-bold py-2.5 px-4 rounded-xl text-xs cursor-not-allowed';
+      }
+    }
+
+    function saveJournalEntry() {
+      const cat = document.getElementById('journalCategory').value;
+      const text = document.getElementById('journalInput').value.trim();
+
+      if (!text) {
+        showToast('Please type your prayer first.');
+        return;
+      }
+
+      const entry = {
+        id: Date.now(),
+        category: cat,
+        text,
+        date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+      };
+
+      state.journal.unshift(entry);
+      document.getElementById('journalInput').value = '';
+      addXP(15, 'devotion', 3, 2, 1);
+      showToast('📜 Prayer Saved! +1 Seed Earned');
+      renderJournal();
+    }
+
+    function renderJournal() {
+      const container = document.getElementById('journalList');
+      if (!container) return;
+      
+      document.getElementById('journalCountDisplay').textContent = `${state.journal.length} Entries`;
+
+      if (state.journal.length === 0) {
+        container.innerHTML = `<div class="text-xs text-muted text-center py-6">Your Prayer War Room is quiet. Write your first prayer above.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.journal.map(j => `
+        <div class="bg-darkbg p-3.5 rounded-xl border border-line space-y-2">
+          <div class="flex justify-between items-center text-[10px]">
+            <span class="bg-line/80 text-gold px-2.5 py-0.5 rounded-full font-bold">${j.category}</span>
+            <span class="text-muted">${j.date}</span>
+          </div>
+          <p class="text-xs text-cream leading-relaxed">${escapeHTML(j.text)}</p>
+          <div class="flex justify-between items-center pt-1 border-t border-line/40 text-[10px]">
+            ${j.category !== 'Answered' ? 
+              `<button onclick="markAnswered(${j.id})" class="text-gem hover:underline font-bold">Mark Answered ✨</button>` : 
+              `<span class="text-gold font-bold">Answered Prayer 🙌</span>`}
+            <button onclick="deleteJournal(${j.id})" class="text-danger hover:underline">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function markAnswered(id) {
+      const item = state.journal.find(j => j.id === id);
+      if (item) {
+        item.category = 'Answered';
+        addXP(25, 'devotion', 5, 5);
+        showToast('🙌 Praise God! Prayer marked as Answered!');
+        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        saveState();
+      }
+    }
+
+    function deleteJournal(id) {
+      state.journal = state.journal.filter(j => j.id !== id);
+      saveState();
+      showToast('Entry removed.');
+    }
+
+    function exportData() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+      const a = document.createElement('a');
+      a.setAttribute("href", dataStr);
+      a.setAttribute("download", `abide_ultimate_save_${getTodayStr()}.json`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('📥 Backup downloaded.');
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && typeof imported.xp === 'number') {
+            state = { ...defaultState(), ...imported };
+            saveState();
+            showToast('📤 Backup restored successfully!');
+          }
+        } catch (err) {
+          showToast('Invalid JSON backup.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetData() {
+      if (confirm('Are you sure you want to reset all game stats, garden, gear, and prayer entries?')) {
+        state = defaultState();
+        saveState();
+        showToast('All progress reset.');
+      }
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>'"]/g, 
+        tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+      );
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove('opacity-0', 'pointer-events-none');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => {
+        t.classList.add('opacity-0', 'pointer-events-none');
+      }, 3000);
+    }
+
+    window.onload = function() {
+      renderAll();
+    };
+  </script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuf=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const dayNum=()=>{const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,0,1))/864e5)};
+const BK="Genesis:50,Exodus:40,Leviticus:27,Numbers:36,Deuteronomy:34,Joshua:24,Judges:21,Ruth:4,1 Samuel:31,2 Samuel:24,1 Kings:22,2 Kings:25,1 Chronicles:29,2 Chronicles:36,Ezra:10,Nehemiah:13,Esther:10,Job:42,Psalms:150,Proverbs:31,Ecclesiastes:12,Song of Solomon:8,Isaiah:66,Jeremiah:52,Lamentations:5,Ezekiel:48,Daniel:12,Hosea:14,Joel:3,Amos:9,Obadiah:1,Jonah:4,Micah:7,Nahum:3,Habakkuk:3,Zephaniah:3,Haggai:2,Zechariah:14,Malachi:4,Matthew:28,Mark:16,Luke:24,John:21,Acts:28,Romans:16,1 Corinthians:16,2 Corinthians:13,Galatians:6,Ephesians:6,Philippians:4,Colossians:4,1 Thessalonians:5,2 Thessalonians:3,1 Timothy:6,2 Timothy:4,Titus:3,Philemon:1,Hebrews:13,James:5,1 Peter:5,2 Peter:3,1 John:5,2 John:1,3 John:1,Jude:1,Revelation:22".split(',').map(s=>{const[a,b]=s.split(':');return{n:a,c:+b}});
+const chap=g=>{g=((g%1189)+1189)%1189;for(const b of BK){if(g<b.c)return b.n+' '+(g+1);g-=b.c}};
+const V=["Psalm 23:1|The LORD is my shepherd; I shall not want.","Psalm 46:10|Be still, and know that I am God.","Psalm 119:105|Thy word is a lamp unto my feet, and a light unto my path.","Proverbs 3:5-6|Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths.","Isaiah 41:10|Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee.","Philippians 4:13|I can do all things through Christ which strengtheneth me.","Philippians 4:6|Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.","Romans 8:28|And we know that all things work together for good to them that love God, to them who are the called according to his purpose.","Joshua 1:9|Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest.","Jeremiah 29:11|For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end.","Matthew 6:33|But seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.","Matthew 11:28|Come unto me, all ye that labour and are heavy laden, and I will give you rest.","John 3:16|For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.","John 14:6|Jesus saith unto him, I am the way, the truth, and the life: no man cometh unto the Father, but by me.","John 14:27|Peace I leave with you, my peace I give unto you: not as the world giveth, give I unto you. Let not your heart be troubled, neither let it be afraid.","John 15:5|I am the vine, ye are the branches: He that abideth in me, and I in him, the same bringeth forth much fruit: for without me ye can do nothing.","John 8:12|I am the light of the world: he that followeth me shall not walk in darkness, but shall have the light of life.","Galatians 5:22-23|But the fruit of the Spirit is love, joy, peace, longsuffering, gentleness, goodness, faith, meekness, temperance: against such there is no law.","Ephesians 2:8-9|For by grace are ye saved through faith; and that not of yourselves: it is the gift of God: not of works, lest any man should boast.","2 Corinthians 12:9|My grace is sufficient for thee: for my strength is made perfect in weakness.","2 Corinthians 5:17|Therefore if any man be in Christ, he is a new creature: old things are passed away; behold, all things are become new.","Hebrews 11:1|Now faith is the substance of things hoped for, the evidence of things not seen.","Hebrews 13:8|Jesus Christ the same yesterday, and to day, and for ever.","James 1:5|If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him.","1 Peter 5:7|Casting all your care upon him; for he careth for you.","1 John 4:19|We love him, because he first loved us.","1 John 1:9|If we confess our sins, he is faithful and just to forgive us our sins, and to cleanse us from all unrighteousness.","Psalm 27:1|The LORD is my light and my salvation; whom shall I fear? the LORD is the strength of my life; of whom shall I be afraid?","Psalm 34:8|O taste and see that the LORD is good: blessed is the man that trusteth in him.","Psalm 37:4|Delight thyself also in the LORD; and he shall give thee the desires of thine heart.","Psalm 51:10|Create in me a clean heart, O God; and renew a right spirit within me.","Psalm 91:1|He that dwelleth in the secret place of the most High shall abide under the shadow of the Almighty.","Psalm 100:4|Enter into his gates with thanksgiving, and into his courts with praise: be thankful unto him, and bless his name.","Psalm 121:1-2|I will lift up mine eyes unto the hills, from whence cometh my help. My help cometh from the LORD, which made heaven and earth.","Psalm 139:14|I will praise thee; for I am fearfully and wonderfully made: marvellous are thy works; and that my soul knoweth right well.","Psalm 19:14|Let the words of my mouth, and the meditation of my heart, be acceptable in thy sight, O LORD, my strength, and my redeemer.","Psalm 16:11|Thou wilt shew me the path of life: in thy presence is fulness of joy; at thy right hand there are pleasures for evermore.","Proverbs 16:3|Commit thy works unto the LORD, and thy thoughts shall be established.","Proverbs 18:10|The name of the LORD is a strong tower: the righteous runneth into it, and is safe.","Proverbs 27:17|Iron sharpeneth iron; so a man sharpeneth the countenance of his friend.","Ecclesiastes 3:1|To every thing there is a season, and a time to every purpose under the heaven.","Isaiah 40:31|But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.","Isaiah 26:3|Thou wilt keep him in perfect peace, whose mind is stayed on thee: because he trusteth in thee.","Micah 6:8|He hath shewed thee, O man, what is good; and what doth the LORD require of thee, but to do justly, and to love mercy, and to walk humbly with thy God?","Lamentations 3:22-23|It is of the LORD'S mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness.","Deuteronomy 31:6|Be strong and of a good courage, fear not, nor be afraid of them: for the LORD thy God, he it is that doth go with thee; he will not fail thee, nor forsake thee.","Numbers 6:24-26|The LORD bless thee, and keep thee: The LORD make his face shine upon thee, and be gracious unto thee: The LORD lift up his countenance upon thee, and give thee peace.","Exodus 14:14|The LORD shall fight for you, and ye shall hold your peace.","Matthew 5:16|Let your light so shine before men, that they may see your good works, and glorify your Father which is in heaven.","Matthew 28:20|Teaching them to observe all things whatsoever I have commanded you: and, lo, I am with you alway, even unto the end of the world.","Luke 1:37|For with God nothing shall be impossible.","Mark 9:23|Jesus said unto him, If thou canst believe, all things are possible to him that believeth.","Romans 5:8|But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us.","Romans 15:13|Now the God of hope fill you with all joy and peace in believing, that ye may abound in hope, through the power of the Holy Ghost.","1 Corinthians 13:13|And now abideth faith, hope, charity, these three; but the greatest of these is charity.","Colossians 3:23|And whatsoever ye do, do it heartily, as to the Lord, and not unto men.","1 Thessalonians 5:16-18|Rejoice evermore. Pray without ceasing. In every thing give thanks: for this is the will of God in Christ Jesus concerning you.","2 Timothy 1:7|For God hath not given us the spirit of fear; but of power, and of love, and of a sound mind.","Galatians 6:9|And let us not be weary in well doing: for in due season we shall reap, if we faint not.","Hebrews 4:16|Let us therefore come boldly unto the throne of grace, that we may obtain mercy, and find grace to help in time of need.","Ephesians 4:32|And be ye kind one to another, tenderhearted, forgiving one another, even as God for Christ's sake hath forgiven you.","Genesis 1:1|In the beginning God created the heaven and the earth.","Psalm 4:8|I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety.","Psalm 18:2|The LORD is my rock, and my fortress, and my deliverer; my God, my strength, in whom I will trust.","Psalm 30:5|Weeping may endure for a night, but joy cometh in the morning.","Psalm 32:8|I will instruct thee and teach thee in the way which thou shalt go: I will guide thee with mine eye.","Psalm 42:11|Why art thou cast down, O my soul? and why art thou disquieted within me? hope thou in God.","Psalm 55:22|Cast thy burden upon the LORD, and he shall sustain thee: he shall never suffer the righteous to be moved.","Psalm 73:26|My flesh and my heart faileth: but God is the strength of my heart, and my portion for ever.","Psalm 90:12|So teach us to number our days, that we may apply our hearts unto wisdom.","Psalm 103:2|Bless the LORD, O my soul, and forget not all his benefits.","Psalm 118:24|This is the day which the LORD hath made; we will rejoice and be glad in it.","Psalm 126:5|They that sow in tears shall reap in joy.","Psalm 145:18|The LORD is nigh unto all them that call upon him, to all that call upon him in truth.","Proverbs 4:23|Keep thy heart with all diligence; for out of it are the issues of life.","Proverbs 15:1|A soft answer turneth away wrath: but grievous words stir up anger.","Proverbs 22:6|Train up a child in the way he should go: and when he is old, he will not depart from it.","Proverbs 11:25|The liberal soul shall be made fat: and he that watereth shall be watered also himself.","Isaiah 53:5|But he was wounded for our transgressions, he was bruised for our iniquities: the chastisement of our peace was upon him; and with his stripes we are healed.","Isaiah 43:2|When thou passest through the waters, I will be with thee; and through the rivers, they shall not overflow thee.","Isaiah 9:6|For unto us a child is born, unto us a son is given: and the government shall be upon his shoulder: and his name shall be called Wonderful, Counsellor, The mighty God, The everlasting Father, The Prince of Peace.","Isaiah 55:8|For my thoughts are not your thoughts, neither are your ways my ways, saith the LORD.","Jeremiah 33:3|Call unto me, and I will answer thee, and shew thee great and mighty things, which thou knowest not.","Zephaniah 3:17|The LORD thy God in the midst of thee is mighty; he will save, he will rejoice over thee with joy; he will rest in his love, he will joy over thee with singing.","Nahum 1:7|The LORD is good, a strong hold in the day of trouble; and he knoweth them that trust in him.","Matthew 5:9|Blessed are the peacemakers: for they shall be called the children of God.","Matthew 7:7|Ask, and it shall be given you; seek, and ye shall find; knock, and it shall be opened unto you.","Matthew 22:37|Thou shalt love the Lord thy God with all thy heart, and with all thy soul, and with all thy mind.","Luke 2:11|For unto you is born this day in the city of David a Saviour, which is Christ the Lord.","Luke 6:31|And as ye would that men should do to you, do ye also to them likewise.","John 1:5|And the light shineth in darkness; and the darkness comprehended it not.","John 10:10|I am come that they might have life, and that they might have it more abundantly.","John 13:34|A new commandment I give unto you, That ye love one another; as I have loved you, that ye also love one another.","Acts 1:8|But ye shall receive power, after that the Holy Ghost is come upon you: and ye shall be witnesses unto me.","Romans 10:9|That if thou shalt confess with thy mouth the Lord Jesus, and shalt believe in thine heart that God hath raised him from the dead, thou shalt be saved.","Romans 12:12|Rejoicing in hope; patient in tribulation; continuing instant in prayer.","1 Corinthians 16:13-14|Watch ye, stand fast in the faith, quit you like men, be strong. Let all your things be done with charity.","Ephesians 6:10|Finally, my brethren, be strong in the Lord, and in the power of his might.","Philippians 4:19|But my God shall supply all your need according to his riches in glory by Christ Jesus.","Hebrews 12:2|Looking unto Jesus the author and finisher of our faith.","James 4:8|Draw nigh to God, and he will draw nigh to you.","Revelation 3:20|Behold, I stand at the door, and knock: if any man hear my voice, and open the door, I will come in to him, and will sup with him, and he with me.","2 Chronicles 7:14|If my people, which are called by my name, shall humble themselves, and pray, and seek my face, and turn from their wicked ways; then will I hear from heaven, and will forgive their sin, and will heal their land.","1 Samuel 16:7|For the LORD seeth not as man seeth; for man looketh on the outward appearance, but the LORD looketh on the heart.","Ruth 1:16|Intreat me not to leave thee, or to return from following after thee: for whither thou goest, I will go.","Job 19:25|For I know that my redeemer liveth, and that he shall stand at the latter day upon the earth.","Exodus 15:2|The LORD is my strength and song, and he is become my salvation.","Genesis 2:18|And the LORD God said, It is not good that the man should be alone.","Genesis 50:20|But as for you, ye thought evil against me; but God meant it unto good.","Exodus 20:3|Thou shalt have no other gods before me.","Leviticus 19:18|Thou shalt love thy neighbour as thyself: I am the LORD.","Deuteronomy 6:5|And thou shalt love the LORD thy God with all thine heart, and with all thy soul, and with all thy might.","Deuteronomy 33:27|The eternal God is thy refuge, and underneath are the everlasting arms.","Joshua 24:15|But as for me and my house, we will serve the LORD.","1 Chronicles 16:34|O give thanks unto the LORD; for he is good; for his mercy endureth for ever.","Nehemiah 8:10|The joy of the LORD is your strength.","Job 23:10|But he knoweth the way that I take: when he hath tried me, I shall come forth as gold.","Psalm 9:10|And they that know thy name will put their trust in thee: for thou, LORD, hast not forsaken them that seek thee.","Psalm 25:4|Shew me thy ways, O LORD; teach me thy paths.","Psalm 28:7|The LORD is my strength and my shield; my heart trusted in him, and I am helped.","Psalm 40:1|I waited patiently for the LORD; and he inclined unto me, and heard my cry.","Psalm 56:3|What time I am afraid, I will trust in thee.","Psalm 62:1|Truly my soul waiteth upon God: from him cometh my salvation.","Psalm 63:1|O God, thou art my God; early will I seek thee: my soul thirsteth for thee.","Psalm 84:10|For a day in thy courts is better than a thousand.","Psalm 86:5|For thou, Lord, art good, and ready to forgive; and plenteous in mercy unto all them that call upon thee.","Psalm 107:1|O give thanks unto the LORD, for he is good: for his mercy endureth for ever.","Psalm 119:11|Thy word have I hid in mine heart, that I might not sin against thee.","Psalm 133:1|Behold, how good and how pleasant it is for brethren to dwell together in unity!","Psalm 147:3|He healeth the broken in heart, and bindeth up their wounds.","Psalm 150:6|Let every thing that hath breath praise the LORD. Praise ye the LORD.","Proverbs 1:7|The fear of the LORD is the beginning of knowledge: but fools despise wisdom and instruction.","Proverbs 10:12|Hatred stirreth up strifes: but love covereth all sins.","Proverbs 12:25|Heaviness in the heart of man maketh it stoop: but a good word maketh it glad.","Proverbs 17:17|A friend loveth at all times, and a brother is born for adversity.","Proverbs 19:21|There are many devices in a man's heart; nevertheless the counsel of the LORD, that shall stand.","Ecclesiastes 4:9|Two are better than one; because they have a good reward for their labour.","Isaiah 6:8|Also I heard the voice of the Lord, saying, Whom shall I send, and who will go for us? Then said I, Here am I; send me.","Isaiah 12:2|Behold, God is my salvation; I will trust, and not be afraid: for the LORD JEHOVAH is my strength and my song.","Jeremiah 17:7|Blessed is the man that trusteth in the LORD, and whose hope the LORD is.","Ezekiel 36:26|A new heart also will I give you, and a new spirit will I put within you.","Habakkuk 2:4|The just shall live by his faith.","Matthew 5:3|Blessed are the poor in spirit: for theirs is the kingdom of heaven.","Matthew 5:14|Ye are the light of the world. A city that is set on an hill cannot be hid.","Matthew 6:21|For where your treasure is, there will your heart be also.","Matthew 7:12|Therefore all things whatsoever ye would that men should do to you, do ye even so to them.","Matthew 18:20|For where two or three are gathered together in my name, there am I in the midst of them.","Matthew 19:26|But Jesus beheld them, and said unto them, With men this is impossible; but with God all things are possible.","Mark 10:45|For even the Son of man came not to be ministered unto, but to minister, and to give his life a ransom for many.","Luke 11:9|And I say unto you, Ask, and it shall be given you; seek, and ye shall find.","John 6:35|And Jesus said unto them, I am the bread of life: he that cometh to me shall never hunger.","John 11:25|Jesus said unto her, I am the resurrection, and the life: he that believeth in me, though he were dead, yet shall he live.","John 16:33|These things I have spoken unto you, that in me ye might have peace. In the world ye shall have tribulation: but be of good cheer; I have overcome the world.","Romans 6:23|For the wages of sin is death; but the gift of God is eternal life through Jesus Christ our Lord.","Romans 8:1|There is therefore now no condemnation to them which are in Christ Jesus.","Romans 8:31|If God be for us, who can be against us?","Romans 12:21|Be not overcome of evil, but overcome evil with good.","1 Corinthians 15:58|Therefore, my beloved brethren, be ye stedfast, unmoveable, always abounding in the work of the Lord.","2 Corinthians 9:7|God loveth a cheerful giver.","Philippians 1:6|Being confident of this very thing, that he which hath begun a good work in you will perform it until the day of Jesus Christ.","Colossians 3:15|And let the peace of God rule in your hearts.","Hebrews 10:23|Let us hold fast the profession of our faith without wavering; (for he is faithful that promised;)","James 1:22|But be ye doers of the word, and not hearers only, deceiving your own selves.","1 John 3:18|My little children, let us not love in word, neither in tongue; but in deed and in truth.","Revelation 1:8|I am Alpha and Omega, the beginning and the ending, saith the Lord, which is, and which was, and which is to come, the Almighty."].map(s=>{const i=s.indexOf('|');return{ref:s.slice(0,i),text:s.slice(i+1)}});
+const pcache={},perm=c=>pcache[c]||(pcache[c]=shuf(V.map((_,i)=>i),rng(c*9973+7)));
+const votd=n=>{const L=V.length;return V[perm(Math.floor(n/L))[((n%L)+L)%L]]};
+const LENS=["Observe: what does this verse reveal about God's character?","Pray it: turn each phrase into a prayer.","Apply: what one action does it ask of you today?","Memorize: say it aloud three times, then once with eyes closed.","Context: who first heard this, and why did they need it?","Share it: send it to someone who needs it today.","Question it: what is hard to believe here? Bring that honestly to God.","Declare it: speak it over your day.","Confess: where does this verse expose you?","Praise: list three reasons to praise God from it.","Picture it: what image does this verse paint?","Teach it: explain it simply, as to a child."];
+const VIRT=["Love","Joy","Peace","Patience","Kindness","Goodness","Faithfulness","Gentleness","Self-Control","Humility","Gratitude","Courage","Wisdom","Hope","Generosity","Forgiveness","Perseverance","Purity","Contentment","Compassion","Honesty","Obedience","Worship","Rest"];
+const EN="Pride:grace,Fear:faith,Doubt:faith,Distraction:devotion,Envy:grace,Anger:grace,Sloth:devotion,Greed:grace,Despair:faith,Confusion:wisdom,Deception:wisdom,Bitterness:grace,Anxiety:faith,Comparison:grace,Temptation:devotion,Isolation:grace,Complacency:devotion,Gossip:wisdom,Perfectionism:grace,Cynicism:faith,Busyness:devotion,Ingratitude:grace,Self-Reliance:faith,Ignorance:wisdom".split(',').map(s=>{const[n,w]=s.split(':');return{n,w}});
+const SN={wisdom:'Wisdom',faith:'Faith',devotion:'Devotion',grace:'Grace'};
+const CH={wisdom:"📖 Study it closely: notice, question, take notes",faith:"🕊️ Trust God's promise here and take one step of obedience",devotion:"🙏 Turn it into prayer and linger in His presence",grace:"🤝 Receive mercy, then show it to someone today"};
+const FR=["You open {c}. Between the lines, the Shadow of {e} whispers that you can skip today's reading.","Today's road runs through {c}. At the crossing stands the Shadow of {e}. How will you meet it?","{c} lies ahead. The Shadow of {e} has followed you from yesterday.","A quiet hour, a worn path, and {c}. But the Shadow of {e} blocks the gate.","In {c}, God speaks. The Shadow of {e} wants you distracted. Choose your weapon.","The pilgrimage continues in {c}. The Shadow of {e} tests whether you will keep walking."];
+const MAT=["Olive","Cedar","Golden","Silver","Alabaster","Crimson","Sapphire","Bronze","Pearl","Linen","Oaken","Ivory"],OBJ=["Lamp","Scroll","Harp","Chalice","Censer","Shofar","Staff","Seal","Mantle","Key","Anchor","Dove"],OI=["🪔","📜","🎵","🏺","🕯️","📯","🦯","🔏","🧥","🗝️","⚓","🕊️"];
+const RAR=id=>{const x=(id*7+3)%20;return x<1?3:x<4?2:x<10?1:0},RN=['common','uncommon','rare','radiant'],RB=[.004,.008,.015,.03];
+const relic=id=>({n:MAT[Math.floor(id/12)]+' '+OBJ[id%12],i:OI[id%12],r:RN[RAR(id)]});
+const FLORA=[['Hyssop',3],['Lily',3],['Olive Branch',4],['Vine Flower',4],['Wheat Sheaf',4],['Mustard Seed',5],['Poinsettia',5],['Palm',5],['Rose of Sharon',6],['Cedar Sapling',6],['Almond Blossom',6],['Pomegranate',7],['Fig Tree',7],['Lily of the Valley',8],['Burning Bush',9],['Tree of Life',12]];
+const PV=["Pray for","Thank God for","Ask God to bless","Intercede for","Pray Scripture over"],PP=["a family member you rarely call","your closest friend","someone who hurt you","a coworker or classmate","your neighbors","your pastor and church leaders","missionaries and the persecuted church","someone who is sick","someone who is lonely","your city's leaders","a child you know","an old friend you've lost touch with","someone who doesn't know Jesus yet","those who are grieving"],PM=["for two quiet minutes","aloud, by name","while taking a walk","before checking your phone","and then listen in silence for a minute","and write one line about it","with open hands as a posture of surrender"];
+const KV=["Send an encouraging text to","Do a secret favor for","Listen without interrupting to","Write a short thank-you note to","Share a meal or coffee with","Forgive in your heart, and pray for","Give something away to","Pray out loud with"],PP2=["someone you haven't talked to in a while","a family member","a coworker","a neighbor","someone who seems discouraged","a stranger who needs help","someone who serves quietly","a person you've been avoiding"];
+const DS=["Fast from social media for 6 hours and give the time to prayer","Take a 15-minute prayer walk with no headphones","Practice 5 minutes of silence and solitude","Tidy one space as an act of worship","Go a full day without complaining","Skip sweets today; pray whenever a craving hits","Go to bed on time to honor God with rest","Move your body (stretch, walk, workout) as stewardship","Keep your phone away at every meal today","Give an unplanned gift to someone or a cause"];
+const PR=["What am I most grateful for this week, and who should I thank?","Where did I see God move recently?","What worry can I hand over today?","Whom do I need to forgive or apologize to?","What might God be asking me to start or stop?","Describe a time God was faithful to you.","What lie have I been believing, and what is the truth?","Who has shaped my faith, and have I told them?","What does rest look like for me this week?","Where am I tempted to rely on myself instead of God?"];
+const WW=[(n)=>`Read Psalm ${((n%150)+150)%150+1}, then carry one line with you all day.`,(n,d)=>`Read Proverbs ${d.getDate()}: one chapter for each day of the month.`,()=>"Copy today's verse out by hand, slowly.",()=>"Memorize today's verse, one phrase at a time.",(n,d,r)=>`Read ${chap(Math.floor(r()*1189))} and note one command, one promise, and one truth about God.`];
+const TASKS={advent:["Light a candle and pray 'Come, Lord Jesus' for 3 minutes.","Read Luke 2 slowly aloud.","Give a gift to someone who cannot repay you."],christmas:["Read Matthew 1 and Luke 2, then thank God for Immanuel.","Bless someone with a note or visit.","Sing or hum a carol as prayer."],epiphany:["Read Matthew 2 and ask what gift you can offer Christ."],newyear:["Write one prayer goal and one Scripture goal for the year."],lent:["Fast from one small comfort until sundown; pray when you feel it.","Confess one thing to God and receive His forgiveness.","Read Psalm 51 slowly."],holyweek:["Read the day's Gospel account of Holy Week.","Sit in silence for 10 minutes at the foot of the cross."],easter:["Tell someone 'He is risen' and why it matters.","Read Luke 24 and rejoice."],pentecost:["Pray for the Spirit's boldness and share your faith with one person."],thanksgiving:["Write 10 specific thanks to God.","Thank someone by name today."],reformation:["Read Romans 3 or Ephesians 2 and rest in grace alone."]};
+const easter=y=>{const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),x=h+l-7*m+114;return new Date(y,Math.floor(x/31)-1,(x%31)+1)};
+const S=(id,icon,name,desc,m)=>({id,icon,name,desc,m});
+function season(d){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate()),y=t.getFullYear(),m=t.getMonth(),dt=t.getDate(),wd=t.getDay(),df=Math.round((t-easter(y))/864e5);
+if(m==9&&dt==31)return S('reformation','🕯️','Reformation Day','Sola Scriptura! Stand on the Word today.',1.5);
+if(m==0&&dt==1)return S('newyear','✨','New Year Vision','Set your spiritual vision for the year ahead.',1.5);
+if(m==0&&dt==6)return S('epiphany','⭐','Epiphany','The wise men came to worship. What will you bring?',1.3);
+if(m==10&&wd==4&&dt>=22&&dt<=28)return S('thanksgiving','🦃','Day of Thanksgiving','Enter His gates with thanksgiving!',1.5);
+if(df==0)return S('easter','🌅','Easter Sunday','He is risen indeed! Double joy, double XP.',2);
+if(df==49)return S('pentecost','🔥','Pentecost','The Spirit comes in power. Be bold!',1.5);
+if(df>=-7&&df<0)return S('holyweek','✝️','Holy Week','Walk with Jesus toward the cross.',1.3);
+if(df<-7&&df>=-46)return S('lent','🌿','Lent','A season of repentance, fasting, and return.',1.15);
+if(df>0&&df<49)return S('easter','🕊️','Eastertide','Fifty days of resurrection joy.',1.15);
+const c=new Date(y,11,25),a1=new Date(y,11,25-(c.getDay()||7)-21);
+if(t>=a1&&m==11&&dt<25)return S('advent','🕯️','Advent','Wait with hope. Light another candle.',1.2);
+if((m==11&&dt>=25)||(m==0&&dt<=5))return S('christmas','🎄','Christmastide','Glory to God in the highest!',dt==25?2:1.25);
+if(wd==0)return S('sunday','⛪','Sabbath Rest Sunday','Rest, worship, and fellowship. Bonus XP all day.',1.5);
+if(wd==3)return S('midweek','🌿','Midweek Prayer Circle','Pause, regroup, and pray with others.',1);
+return S('ordinary','📅','Ordinary Time','',1)}
+const AM=['scramble','blank','speed','ref','books','trivia'];
+const AD=[['streak','🔥','Streak Days',[3,7,14,30,60,100,180,365,500,730,1000],()=>state.bestStreak],['level','⭐','Level',[5,10,20,30,50,75,100],()=>lvl(state.xp)],['verse','📖','Verses Reflected',[1,10,50,100,365,1000],()=>Object.keys(state.completedQuests).filter(k=>k.endsWith('_scripture')).length],['prayer','🙏','Prayers Written',[1,10,50,100,365],()=>state.journal.length],['chap','🗺️','Pilgrimage Chapters',[1,10,66,250,500,1189,2378],()=>state.pilgrim],['relic','🏺','Relics',[1,5,10,25,50,100,144],()=>state.relics.length],['boss','👹','Shadows Felled',[1,5,10,25,52],()=>state.bossWins],['bounty','📜','Bounties',[1,10,50,100,365,1000],()=>Object.keys(state.completedBounties).length],['arena','🧩','Trials Won',[1,10,50,100,365],()=>Object.keys(state.completedArena).length+state.practiceWins],['vault','🧠','Verses Memorized',[1,5,10,25,50,62],()=>state.vault.length]];
+const lvl=xp=>Math.floor((1+Math.sqrt(1+xp/12.5))/2),cum=L=>50*L*(L-1);
+window.getLevel=lvl;
+window.getPlayerTitle=l=>{for(const[a,b]of[[125,'Keeper of the Flame'],[100,'Saint of the Long Obedience'],[75,'Elder of the Gate'],[60,'Watchman on the Wall'],[50,'Pillar of the Church'],[40,'Shepherd of Souls'],[30,'Lampstand Keeper'],[20,'Standard-Bearer'],[10,'Overcomer in Christ'],[7,'Warrior of Light'],[4,'Faithful Disciple'],[2,'Seeker of Truth']])if(l>=a)return b;return 'Novice Seeker'};
+function ensure(){const s=state;s.pilgrim=s.pilgrim||0;s.relics=s.relics||[];s.vault=s.vault||[];s.ach=s.ach||{};s.activity=s.activity||{};s.reflections=s.reflections||{};s.practice=s.practice||{};s.bossWins=s.bossWins||0;s.practiceWins=s.practiceWins||0;s.chest=s.chest||'';s.bestStreak=Math.max(s.bestStreak||0,s.streak||1);const w=Math.floor((dayNum()+3)/7);if(!s.boss||s.boss.week!==w)s.boss={week:w,dmg:0,done:false};s.garden.forEach(p=>{if(p.seeded&&!p.val)p.val=4})}
+const bossE=()=>EN[(state.boss.week*5+2)%EN.length];
+function giveRelic(){const own=new Set(state.relics),free=[];for(let i=0;i<144;i++)if(!own.has(i))free.push(i);if(!free.length){state.gems+=20;return -1}const id=free[Math.floor(Math.random()*free.length)];state.relics.push(id);return id}
+let PIL=false;
+window.addXP=function(amount,st=null,sa=0,gem=0,seed=0){ensure();const o=lvl(state.xp),d=new Date(),Se=season(d),C=state.playerClass;
+const eq=state.equippedArmor.length,rb=Math.min(1,state.relics.reduce((a,i)=>a+RB[RAR(i)],0)),bonus=1+Math.min(.5,state.streak*.01)+rb+(eq>=6?.1:eq*.02)+tb();
+const cm=((C==='Intercessor'&&st==='devotion')||(C==='Scholar'&&st==='wisdom')||(C==='Encourager'&&st==='grace')||(C==='Psalmist'&&st==='faith')||(C==='Pilgrim'&&PIL))?1.2:1;
+const f=Math.round(amount*Se.m*(d.getDay()===0&&Se.id!=='sunday'?1.25:1)*bonus*cm);
+state.xp+=f;state.gems+=Math.round(gem*(C==='Steward'?1.25:1)*(hasT(4)?1.2:1));state.seeds+=seed+(C==='Shepherd'&&seed?1:0)+(hasT(5)&&seed?1:0);
+if(st&&state.stats[st]!==undefined)state.stats[st]+=sa;
+const t=getTodayStr();state.activity[t]=(state.activity[t]||0)+1;
+const hp=400+25*lvl(state.xp);if(!state.boss.done){state.boss.dmg+=Math.round(f*(C==='Watchman'?1.25:1)*(hasT(7)?1.25:1));if(state.boss.dmg>=hp){state.boss.done=true;state.bossWins++;state.gems+=25;const r=giveRelic();setTimeout(()=>{showToast(`👹 Shadow of ${bossE().n} defeated! +25 💎${r>=0?' + '+relic(r).n:''}`);confetti({particleCount:150,spread:100})},400)}}
+const n=lvl(state.xp);if(n>o){state.freeStats+=2*(n-o);showToast(`🎉 LEVEL UP! Level ${n}! +${2*(n-o)} points`);confetti({particleCount:90,spread:70,origin:{y:.6}})}
+saveState()};
+window.getDailyBounties=function(){const n=dayNum(),r=rng(n*7919+13),p=a=>a[Math.floor(r()*a.length)],g=()=>2+Math.floor(r()*3),x=b=>b+Math.floor(r()*4)*5,d=new Date(),v=VIRT[Math.floor((n+3)/7)%VIRT.length],Se=season(d);
+const o=[{id:'p0',title:'🙏 Prayer Watch',desc:`${p(PV)} ${p(PP)} ${p(PM)}.`,xp:x(20),gems:g(),stat:'devotion'},{id:'p1',title:"🗺️ Pilgrim's Reading",desc:`Read ${chap(state.pilgrim||0)}, your next Pilgrimage station, then face its Shadow in the Campaign.`,xp:40,gems:3,stat:'wisdom'},{id:'p2',title:'📖 Word Work',desc:p(WW)(n,d,r),xp:x(20),gems:g(),stat:'wisdom'},{id:'p3',title:'🤝 Act of Grace',desc:`${p(KV)} ${p(PP2)}.`,xp:x(25),gems:g(),stat:'grace'},{id:'p4',title:'🛡️ Discipline',desc:p(DS)+'.',xp:x(25),gems:g(),stat:p(['devotion','faith'])},{id:'p5',title:`✍️ Week of ${v}`,desc:`${p(PR)} Journal it in the Prayer room.`,xp:x(20),gems:g(),stat:'wisdom'}];
+if(TASKS[Se.id])o.push({id:'p6',title:`${Se.icon} ${Se.name}`,desc:p(TASKS[Se.id]),xp:50,gems:5,stat:'devotion'});return o};
+window.checkSeasonalAndSpecialDays=function(){const Se=season(new Date()),c=$('seasonalCardBanner');if(!c)return;if(Se.id==='ordinary'){c.classList.add('hidden');return}c.classList.remove('hidden');$('bannerEventType').textContent=`${Se.name} • x${Se.m} XP`;$('bannerEventTitle').textContent=Se.icon+' '+Se.name;$('bannerEventDesc').textContent=Se.desc};
+window.completeDailyQuest=function(id){const t=getTodayStr(),k=`${t}_${id}`;if(state.completedQuests[k])return showToast('Already completed today.');state.completedQuests[k]=true;const el=$('refl'),tx=el?el.value.trim():'';if(tx)state.reflections[t]={ref:votd(dayNum()).ref,txt:tx.slice(0,500)};addXP(20+(tx?10:0),'wisdom',2,2,1);showToast(`✨ Verse Reflected! +${20+(tx?10:0)} XP`)};
+window.vaultAdd=function(){const v=votd(dayNum());if(state.vault.includes(v.ref))return;state.vault.push(v.ref);addXP(10,'wisdom',1,1,0);showToast('🧠 Added to your Memory Vault!')};
+window.claimChest=function(){const t=getTodayStr();if(state.chest===t)return showToast('Chest already opened today!');state.chest=t;const g=3+Math.floor(Math.random()*6),s=1+Math.floor(Math.random()*3);state.gems+=g;state.seeds+=s;let m=`🎁 +${g} 💎, +${s} 🌱`;if(Math.random()<.35){const r=giveRelic();if(r>=0)m+=` + ${relic(r).n}!`}confetti({particleCount:70,spread:60});showToast(m);saveState()};
+window.shopBuy=function(k){const c={relic:25,seeds:10,shield:40,plot:25+(state.garden.length-6)*10}[k];if(k==='plot'&&state.garden.length>=12)return showToast('Garden fully expanded!');if(k==='shield'&&(state.shields||0)>=3)return showToast('You can hold at most 3 shields.');if(state.gems<c)return showToast('Not enough Grace Gems.');state.gems-=c;if(k==='relic'){const r=giveRelic();showToast(r>=0?`🏺 Forged: ${relic(r).n}`:'All relics owned! +20 💎 refund')}else if(k==='shield'){state.shields=(state.shields||0)+1;showToast('🛡️ Streak Shield ready! It protects one missed day.')}else if(k==='seeds'){state.seeds+=3;showToast('🌱 +3 seeds')}else{state.garden.push({seeded:false,type:'',stage:0,plantedDate:'',wateredToday:false});showToast('🌿 New garden plot!')}saveState()};
+window.vaultQuiz=function(){if(!state.vault.length)return;const ref=state.vault[Math.floor(Math.random()*state.vault.length)],v=V.find(x=>x.ref===ref);$('vaultBox').innerHTML=`<div class="text-xs text-gold font-bold">Recite from memory: ${ref}</div><button class="mt-2 text-[11px] text-gem font-bold" onclick="this.outerHTML='<p class=&quot;font-serif italic text-sm text-cream mt-2&quot;>${esc(v.text).replace(/'/g,'&#39;')}</p>'">Reveal verse</button>`};
+window.plantSeed=function(i){if(state.seeds<=0)return showToast('No seeds! Complete reflections, prayers, or bounties to earn more.');state.seeds--;const f=FLORA[Math.floor(Math.pow(Math.random(),1.6)*FLORA.length)];state.garden[i]={seeded:true,type:f[0],val:f[1],stage:0,plantedDate:getTodayStr(),wateredToday:true};showToast(`🌱 Planted ${f[0]} (worth ${f[1]} 💎)`);saveState()};
+window.claimGardenHarvest=function(){let g=0;state.garden.forEach(p=>{if(p.seeded&&p.stage>=2){g+=(p.val||4)*(state.playerClass==='Shepherd'?1.2:1);p.stage=1}});g=Math.round(g);if(!g)return showToast('Nothing ripe yet. Water your plants daily.');state.gems+=g;state.harvestCount=(state.harvestCount||0)+1;confetti({particleCount:70,spread:60});showToast(`🌿 Harvested +${g} Grace Gems!`);saveState()};
+const _cm=window.renderCampaignMap,_sn=window.selectCampaignNode;
+const pe=()=>EN[((state.pilgrim||0)*7+3)%EN.length];
+window.renderCampaignMap=function(){if(activeCampaignTrack!=='pilgrimage')return _cm();const g=state.pilgrim,from=Math.max(0,g-1);let h='';for(let i=from;i<from+5;i++){const d=i<g,a=i===g;h+=`<div class="flex flex-col items-center gap-1 min-w-[64px]"><div class="w-12 h-12 rounded-2xl bg-panelLight border-2 ${d?'border-leafGreen bg-leafGreen/20':a?'border-gold node-pulse':'border-line opacity-60'} flex items-center justify-center text-xl">${d?'✓':a?'⚔️':'🔒'}</div><span class="text-[10px] font-bold ${a?'text-gold':'text-cream'} text-center">${chap(i)}</span></div>`}$('campaignNodeMapContainer').innerHTML=h;selectCampaignNode(0)};
+window.selectCampaignNode=function(i){if(activeCampaignTrack!=='pilgrimage')return _sn(i);const g=state.pilgrim,e=pe(),c=chap(g);$('battleNodeTitle').textContent=`Station ${g%1189+1}/1189${g>=1189?' · Lap '+(Math.floor(g/1189)+1):''} · ${c}`;$('battleEnemyName').textContent='Shadow of '+e.n;$('battleEnemyDesc').textContent=bookLine(g)+' '+FR[g%FR.length].replace('{c}',c).replace('{e}',e.n)+(state.stats.wisdom>=15?` (Your Wisdom reveals it is weak to ${SN[e.w]}.)`:'');const b=$('battleStatusBadge');b.textContent='Pilgrimage';b.className='text-[10px] bg-amber-950 text-amber-200 border border-amber-800 px-2.5 py-0.5 rounded-full';$('battleResult').classList.add('hidden');$('battleChoices').innerHTML=Object.keys(CH).map(s=>`<button onclick="pilgrimGo('${s}')" class="w-full text-left bg-darkbg hover:bg-panelLight p-3 rounded-xl border border-line text-xs font-semibold text-cream transition">${CH[s]}</button>`).join('')};
+window.pilgrimGo=function(s){const g=state.pilgrim,e=pe(),k='pil_'+getTodayStr(),c=state.completedEncounters[k]||0,m=c===0?1:c<3?.5:.25,hit=s===e.w,xp=Math.round((hit?70:40)*m),ch=chap(g);state.completedEncounters[k]=c+1;state.pilgrim=g+1;PIL=true;addXP(xp,s,hit?4:3,hit?5:3,c===0?1:0);PIL=false;
+$('battleResultMsg').textContent=(hit?`Victory! The Shadow of ${e.n} breaks before ${SN[s]}. `:`You press on, but the Shadow of ${e.n} clings. It was weak to ${SN[e.w]}. `)+`${ch} is behind you.`+(m<1?' (Pressing on again today earns reduced rewards.)':'');$('battleLoot').textContent=`Base rewards: +${xp} XP`;$('battleResult').classList.remove('hidden');confetti({particleCount:hit?70:30,spread:50})};
+let A={};
+window.renderArena=function(){const box=$('arenaGameBox');if(!box)return;const t=getTodayStr(),mode=arenaMode,k=`${t}_arena_${mode}`,pk=k+'_p',pc=state.practice[pk]||0,done=!!state.completedArena[k];
+if(done){box.innerHTML='<div class="text-center py-8 space-y-2"><span class="text-3xl">✨</span><h3 class="font-serif font-bold text-cream">Trial Mastered Today</h3><p class="text-xs text-muted">Daily trial complete. Return tomorrow for a new one!</p></div>';return}
+const r=rng(dayNum()*131+AM.indexOf(mode)*17+pc*7+5),v=V[Math.floor(r()*V.length)],parts=v.text.split(/\s+/),cl=w=>w.replace(/[^A-Za-z']/g,'');
+A={v,k,pk,pc,done,mode,t:Date.now()};
+const head=`<div class="text-[10px] text-gold font-bold uppercase">${done?`Practice round ${pc+1}/5 (+6 XP)`:'Daily trial (+25 XP)'}</div>`;
+const idx=parts.map((w,i)=>i).filter(i=>cl(parts[i]).length>=5);const wi=idx.length?idx[Math.floor(r()*idx.length)]:0,tg=cl(parts[wi]);A.tg=tg;
+const blanked=parts.map((w,i)=>i===wi?w.replace(tg,'_____'):w).join(' ');
+if(mode==='books'){bookQ(r,head,box)}else if(mode==='trivia'){triviaQ(r,head,box)}
+else if(mode==='blank'){const pool=[...new Set(V.flatMap(x=>x.text.split(/\s+/).map(cl)).filter(w=>w.length>=5&&w.toLowerCase()!==tg.toLowerCase()))],o=shuf([tg,...shuf(pool,r).slice(0,3)],r);A.o=o;box.innerHTML=`${head}<div class="text-xs text-gold font-bold">${v.ref}</div><div class="text-sm font-serif italic text-cream">"${esc(blanked)}"</div><div class="flex flex-wrap gap-2">${o.map((w,i)=>`<button onclick="arenaPick(${i})" class="bg-panelLight border border-line px-3 py-1.5 rounded-xl text-xs font-semibold text-cream hover:border-gold">${esc(w)}</button>`).join('')}</div>`}
+else if(mode==='ref'){const o=shuf([v.ref,...shuf(V.filter(x=>x!==v).map(x=>x.ref),r).slice(0,3)],r);A.o=o;box.innerHTML=`${head}<div class="text-sm font-serif italic text-cream">"${esc(v.text)}"</div><div class="text-xs text-muted">Which reference is this?</div><div class="grid grid-cols-2 gap-2">${o.map((w,i)=>`<button onclick="arenaPick(${i})" class="bg-panelLight border border-line px-3 py-2 rounded-xl text-xs font-semibold text-cream hover:border-gold">${w}</button>`).join('')}</div>`}
+else if(mode==='speed'){box.innerHTML=`${head}<div class="text-xs text-gold font-bold">${v.ref} · answer within 20s for +10 XP</div><div class="text-sm font-serif italic text-cream">"${esc(blanked)}"</div><div class="text-[11px] text-muted">Starts with "${tg[0]}", ${tg.length} letters</div><input id="speedIn" class="w-full bg-panel text-cream border border-line rounded-xl p-2.5 text-xs outline-none focus:border-gold" placeholder="Missing word..."><button onclick="arenaSpeed()" class="w-full bg-gold text-darkbg font-bold py-2.5 rounded-xl text-xs">Submit</button>`}
+else{const ws=parts.slice(0,7);A.ws=ws;A.tiles=shuf(ws.map((w,i)=>i),r);A.built=[];arenaDraw()}};
+function arenaDraw(){const ws=A.ws,v=A.v;$('arenaGameBox').innerHTML=`<div class="text-[10px] text-gold font-bold uppercase">${A.done?`Practice round ${A.pc+1}/5 (+6 XP)`:'Daily trial (+25 XP)'}</div><div class="text-xs text-muted">Tap the words in order to rebuild the opening of ${v.ref}</div><div class="min-h-[44px] p-2 rounded-xl border border-dashed border-line text-sm font-serif text-cream">${A.built.map(i=>esc(ws[i])).join(' ')||'...'}</div><div class="flex flex-wrap gap-2">${A.tiles.filter(i=>!A.built.includes(i)).map(i=>`<button onclick="arenaTile(${i})" class="bg-panelLight border border-line px-3 py-1.5 rounded-xl text-xs font-semibold text-cream">${esc(ws[i])}</button>`).join('')}</div><button onclick="renderArena()" class="text-[11px] text-muted underline">Reset</button>`}
+function win(b){if(!A.done){state.completedArena[A.k]=true;showToast(`🎉 Trial Passed! +${25+b} XP base`);addXP(25+b,'wisdom',2,2,1)}else{state.practice[A.pk]=A.pc+1;state.practiceWins++;showToast('✅ Practice complete! +6 XP base');addXP(6,'wisdom',0,0,0)}confetti({particleCount:50,spread:60})}
+window.arenaPick=i=>{if(A.o[i]===(A.mode==='ref'?A.v.ref:(A.mode==='books'||A.mode==='trivia')?A.ans:A.tg))win(0);else showToast('❌ Not quite. Try again!')};
+window.arenaSpeed=()=>{const x=$('speedIn').value.trim().toLowerCase();if(x===A.tg.toLowerCase())win(Date.now()-A.t<=20000?10:0);else showToast('❌ Not quite.')};
+window.arenaTile=i=>{A.built.push(i);if(A.built.length<A.ws.length)return arenaDraw();if(A.built.every((b,j)=>A.ws[b]===A.ws[j]))win(0);else{showToast('❌ Wrong order. Try again!');renderArena()}};
+function homeHTML(){const n=dayNum(),v=votd(n),Se=season(new Date()),t=getTodayStr(),L=lvl(state.xp),e=bossE(),hp=400+25*L,pct=Math.min(100,Math.round(state.boss.dmg/hp*100)),vir=VIRT[Math.floor((n+3)/7)%VIRT.length],lens=LENS[(((n+Math.floor(n/V.length))%LENS.length)+LENS.length)%LENS.length],inV=state.vault.includes(v.ref),chest=state.chest===t,card='bg-panel p-4 rounded-2xl border border-line shadow-lg space-y-2';
+return `<div class="${card}"><div class="flex justify-between text-[10px] uppercase font-bold tracking-wider"><span class="text-gold">Week of ${vir}</span><span class="text-muted">${Se.icon} ${Se.id==='ordinary'?'Ordinary Time':Se.name}</span></div><p class="text-xs text-cream"><b class="text-gold">Today's lens</b> ${lens}</p><textarea id="refl" rows="2" class="w-full bg-darkbg text-cream border border-line rounded-xl p-2.5 text-xs focus:outline-none focus:border-gold" placeholder="Optional: write your reflection (+10 XP bonus)"></textarea><div class="flex gap-2"><button onclick="vaultAdd()" ${inV?'disabled':''} class="flex-1 py-2 rounded-xl text-xs font-bold ${inV?'bg-line text-muted':'bg-panelLight text-cream hover:bg-line'}">${inV?'🧠 In your Vault':'🧠 Add to Memory Vault'}</button><button onclick="claimChest()" ${chest?'disabled':''} class="flex-1 py-2 rounded-xl text-xs font-bold ${chest?'bg-line text-muted':'bg-gem text-darkbg'}">${chest?'🎁 Opened today':'🎁 Daily Chest'}</button></div></div>
+<div class="${card} border-radiant/40"><div class="flex justify-between text-[10px] uppercase font-bold tracking-wider"><span class="text-radiant">Weekly Shadow</span><span class="text-muted">${state.boss.done?'Defeated ✓':state.boss.dmg+' / '+hp+' HP'}</span></div><h3 class="font-serif font-bold text-cream">Shadow of ${e.n}</h3><div class="w-full h-2 bg-darkbg rounded-full overflow-hidden"><div class="h-full bg-radiant" style="width:${pct}%"></div></div><p class="text-[11px] text-muted">Every action wounds it. Slay it for 25 💎 and a relic. Weak to <b class="text-gold">${SN[e.w]}</b>.</p></div>
+<div class="${card} flex items-center justify-between"><div><div class="text-[10px] uppercase font-bold tracking-wider text-gold">Next Pilgrimage Station</div><div class="font-serif font-bold text-cream">${chap(state.pilgrim)}</div></div><button onclick="activeCampaignTrack='pilgrimage';$('campaignTrackSelect').value='pilgrimage';renderCampaignMap();switchTab('campaign')" class="bg-leafGreen text-cream text-xs font-bold px-3 py-2 rounded-xl">Journey ⚔️</button></div>`}
+function legacyHTML(){const L=lvl(state.xp),days=Object.keys(state.activity).length,card=(h,b)=>`<div class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-3"><h3 class="font-serif text-lg font-bold text-cream">${h}</h3>${b}</div>`,st=(a,b)=>`<div class="bg-darkbg p-3 rounded-xl border border-line text-center"><div class="text-[10px] text-muted uppercase">${a}</div><div class="text-base font-bold text-gold">${b}</div></div>`;
+let cells='';for(let i=83;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),c=state.activity[k]||0;cells+=`<div title="${k}: ${c}" style="width:12px;height:12px;border-radius:3px;background:${c?`rgba(223,183,108,${Math.min(1,.25+c*.12)})`:'#2a402e'}"></div>`}
+const rl=[...state.relics].sort((a,b)=>RAR(b)-RAR(a)).map(id=>{const r=relic(id);return `<div class="bg-darkbg p-2 rounded-xl border-2 rarity-${r.r} text-center"><div class="text-xl">${r.i}</div><div class="text-[10px] font-bold">${r.n}</div></div>`}).join('')||'<p class="text-xs text-muted">No relics yet. Open the Daily Chest, slay Weekly Shadows, or forge one below.</p>';
+const refs=Object.entries(state.reflections).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,8).map(([d,x])=>`<div class="bg-darkbg p-3 rounded-xl border border-line text-xs"><div class="text-[10px] text-gold font-bold">${d} · ${x.ref}</div><p class="text-cream mt-1">${esc(x.txt)}</p></div>`).join('')||'<p class="text-xs text-muted">Write reflections on the Home tab to build your archive.</p>';
+const bt=(k,l,c)=>`<button onclick="shopBuy('${k}')" class="bg-panelLight hover:bg-line text-cream text-xs font-bold py-2 px-3 rounded-xl">${l} <span class="text-gem">💎${c}</span></button>`;
+return card('🏆 Legacy',`<div class="grid grid-cols-3 gap-2">${st('Level',L)}${st('Total XP',state.xp.toLocaleString())}${st('Days Walked',days)}${st('Best Streak',state.bestStreak)}${st('Chapters',state.pilgrim+'/1189')}${st('Relics',state.relics.length+'/144')}</div><div style="display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,12px);gap:3px;overflow-x:auto;padding-bottom:4px">${cells}</div><p class="text-[10px] text-muted">Last 12 weeks of activity</p>`)
++card('🛒 Grace Shop',`<div class="flex flex-wrap gap-2">${bt('relic','Forge Relic',25)}${bt('seeds','3 Seeds',10)}${bt('shield','Streak Shield ('+(state.shields||0)+'/3)',40)}${bt('plot','Garden Plot ('+state.garden.length+'/12)',25+(state.garden.length-6)*10)}</div>`)
++card('🏺 Relics',`<p class="text-[11px] text-muted">Each relic permanently boosts all XP (+0.4% to +3%).</p><div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${rl}</div>`)
++card('🏅 Achievements',AD.map(([id,ic,lb,ts,f])=>{const v=f();return `<div class="text-xs"><div class="flex justify-between"><span class="font-bold text-cream">${ic} ${lb}</span><span class="text-muted">${v}</span></div><div class="flex flex-wrap gap-1 mt-1">${ts.map(t=>`<span class="px-2 py-0.5 rounded-full border ${v>=t?'border-gold text-gold bg-gold/10':'border-line text-muted'}">${t}</span>`).join('')}</div></div>`}).join(''))
++card('🧠 Memory Vault',`<p class="text-xs text-muted">${state.vault.length} verses stored.</p><div id="vaultBox"><button onclick="vaultQuiz()" class="bg-gold text-darkbg text-xs font-bold px-3 py-2 rounded-xl" ${state.vault.length?'':'disabled'}>Review a verse</button></div>`)
++card('📓 Reflection Archive',refs)}
+const _ra=window.renderAll;
+window.renderAll=function(){ensure();let nw=[];AD.forEach(([id,ic,lb,ts,f])=>{const v=f();ts.forEach((t,i)=>{const k=id+t;if(v>=t&&!state.ach[k]){state.ach[k]=1;state.gems+=5+i*5;nw.push(`${ic} ${lb} ${t}`)}})});
+if(nw.length){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state))}catch(e){}setTimeout(()=>showToast('🏅 Achievement: '+nw[0]+(nw.length>1?` (+${nw.length-1} more)`:'')+'!'),600)}
+_ra();const l=lvl(state.xp),into=state.xp-cum(l);$('homeXPNext').textContent=`${100*l-into} XP to Level ${l+1}`;$('homeXPBar').style.width=`${into/(100*l)*100}%`;$('homeGardenSummary').textContent=`${state.garden.filter(p=>p.seeded).length} / ${state.garden.length} Plots Planted`;
+const v=votd(dayNum());$('homeVerseText').textContent='"'+v.text+'"';$('homeVerseRef').textContent=v.ref;
+const b=$('btnDailyVerse');if(b&&state.completedQuests[getTodayStr()+'_scripture']){b.disabled=true;b.textContent='Verse Reflected Today ✓';b.className='flex-1 bg-line text-muted font-bold py-2.5 px-4 rounded-xl text-xs cursor-not-allowed'}
+const hx=$('homeExtra'),old=$('refl')?$('refl').value:'';hx.innerHTML=homeHTML();if($('refl'))$('refl').value=old;$('sec-legacy').innerHTML=legacyHTML();$('gemCount').textContent=state.gems};
+const nav=document.querySelector('nav>div');nav.className=nav.className.replace('grid-cols-7','grid-cols-8').replace('text-[10px]','text-[9px]');
+nav.insertAdjacentHTML('beforeend','<button onclick="switchTab(\'legacy\')" id="tab-legacy" class="nav-btn py-2 px-0.5 rounded-xl text-muted flex flex-col items-center hover:text-cream"><span class="text-base">🏆</span><span>Legacy</span></button>');
+$('sec-bounties').insertAdjacentHTML('afterend','<section id="sec-legacy" class="tab-content hidden space-y-5"></section>');
+$('homeVerseText').closest('.bg-panel').insertAdjacentHTML('afterend','<div id="homeExtra" class="space-y-5"></div>');
+const cg=$('class-Intercessor').parentElement;[['Psalmist','🎵','+20% Faith XP'],['Steward','💰','+25% Gems'],['Pilgrim','🥾','+20% Pilgrimage XP'],['Watchman','🔭','+25% Shadow Damage']].forEach(([n,i,d])=>cg.insertAdjacentHTML('beforeend',`<button onclick="selectClass('${n}')" id="class-${n}" class="class-btn p-3 rounded-xl border border-line bg-darkbg text-center space-y-1 hover:border-gold transition"><div class="text-xl">${i}</div><div class="text-xs font-bold text-cream">${n}</div><div class="text-[9px] text-muted">${d}</div></button>`));
+$('mode-btn-speed').insertAdjacentHTML('afterend','<button onclick="setArenaMode(\'ref\')" id="mode-btn-ref" class="px-3 py-1.5 rounded-lg text-xs font-bold text-muted hover:text-cream transition">Match Ref</button>');
+$('mode-btn-scramble').parentElement.parentElement.classList.add('flex-wrap','gap-2');
+$('campaignTrackSelect').insertAdjacentHTML('afterbegin','<option value="pilgrimage">The Great Pilgrimage (1,189 chapters)</option>');$('campaignTrackSelect').value='pilgrimage';activeCampaignTrack='pilgrimage';
+document.head.insertAdjacentHTML('beforeend','<style>nav{padding-bottom:calc(.5rem + env(safe-area-inset-bottom,0px))}</style>');
+const BSUM=["Creation, the fall, and God's covenant with Abraham's family.","God rescues Israel from Egypt and gives the law at Sinai.","Holiness, sacrifice, and how to live near a holy God.","Israel's years of wandering in the wilderness.","Moses' farewell sermons renewing the covenant.","Israel conquers and settles the Promised Land.","A cycle of sin and rescue under tribal judges.","A loyal Moabite widow redeemed by Boaz.","Samuel, Saul's kingship, and David's rise.","David's reign, triumphs, and failures.","Solomon's temple and the divided kingdom.","The decline and exile of Israel and Judah.","Genealogies and David's reign retold.","Solomon to the exile, centered on the temple.","Exiles return and rebuild the temple.","Rebuilding Jerusalem's walls and renewing the covenant.","A Jewish queen saves her people in Persia.","A righteous man suffers and wrestles with God.","150 songs of praise, lament, and trust.","Practical wisdom for daily living.","The Preacher's search for meaning under the sun.","A poem celebrating committed love.","Judgment and comfort, pointing to the coming Servant.","The weeping prophet warns of exile and promises a new covenant.","Poems mourning Jerusalem's destruction.","Visions of exile, judgment, and a restored temple.","Faithfulness in Babylon, the lions' den, and visions of kingdoms.","A prophet's marriage pictures God's faithful love.","Locusts, the Day of the LORD, and the Spirit poured out.","A shepherd demands justice and righteousness.","Judgment on Edom.","A reluctant prophet and a merciful God at Nineveh.","Justice, mercy, and a ruler from Bethlehem.","The fall of Nineveh.","A prophet questions God and learns to trust.","The coming Day of the LORD and a restored remnant.","A call to rebuild the temple.","Night visions and the coming humble King.","A final call to return before the Messiah.","Jesus the promised King and Messiah.","Jesus the suffering Servant in action.","Jesus the Savior for all people.","Jesus the eternal Son who gives life.","The Spirit launches the church from Jerusalem to Rome.","The gospel of righteousness by faith.","Correcting a divided church, and the chapter on love.","Paul's ministry, weakness, and generosity.","Freedom in Christ, not the law.","The church as Christ's body, and the armor of God.","Joy in Christ amid hardship.","The supremacy of Christ over all things.","Encouragement and hope at Christ's return.","Standing firm until the day of the Lord.","Pastoral guidance for church order.","Paul's final charge to stay faithful.","Sound teaching and good works on Crete.","A plea to receive a runaway slave as a brother.","Jesus is the superior high priest and covenant.","Faith that shows itself in works.","Hope and holiness under suffering.","Warning against false teachers; grow in knowledge.","Assurance, love, and walking in the light.","Walk in truth and love.","Hospitality to faithful workers.","Contend for the faith against false teachers.","Christ's final victory and the new creation."];
+const bookOf=g=>{g=((g%1189)+1189)%1189;for(let i=0;i<BK.length;i++){if(g<BK[i].c)return{i,ch:g+1};g-=BK[i].c}};
+const bookLine=g=>{const o=bookOf(g);return `📖 ${BK[o.i].n} ${o.ch}/${BK[o.i].c}: ${BSUM[o.i]}`};
+function bookQ(r,head,box){const t=Math.floor(r()*3),i=Math.floor(r()*66),pick=(n,ex)=>shuf([...Array(66).keys()].filter(x=>!ex.includes(x)),r).slice(0,n);let q,o,ans;
+if(t===0){q=`Which book is this? "${BSUM[i]}"`;ans=BK[i].n;o=[i,...pick(3,[i])].map(x=>BK[x].n)}
+else if(t===1&&i<65){q=`Which book comes right after ${BK[i].n}?`;ans=BK[i+1].n;o=[i+1,...pick(3,[i,i+1])].map(x=>BK[x].n)}
+else{q=`How many chapters are in ${BK[i].n}?`;ans=String(BK[i].c);const s=new Set([ans]);while(s.size<4)s.add(String(Math.max(1,BK[i].c+Math.floor(r()*13)-6)));o=[...s]}
+o=shuf(o,r);A.o=o;A.ans=ans;box.innerHTML=`${head}<div class="text-[10px] text-gold font-bold uppercase">Bible Book Mastery</div><div class="text-sm font-serif text-cream">${esc(q)}</div><div class="grid grid-cols-2 gap-2">${o.map((w,j)=>`<button onclick="arenaPick(${j})" class="bg-panelLight border border-line px-3 py-2 rounded-xl text-xs font-semibold text-cream hover:border-gold">${esc(w)}</button>`).join('')}</div>`}
+const _pg=window.pilgrimGo;
+window.pilgrimGo=function(s){if(state.completedEncounters['pil_'+getTodayStr()])return showToast('Today\'s station is complete. Return tomorrow!');const g=state.pilgrim;_pg(s);const o=bookOf(g);if(o.ch===BK[o.i].c){state.gems+=10;showToast(`📚 Finished ${BK[o.i].n}! +10 💎`);saveState()}};
+const _sn2=window.selectCampaignNode;
+window.selectCampaignNode=function(i){_sn2(i);const t=getTodayStr(),p=activeCampaignTrack==='pilgrimage'?'pil_'+t:`${activeCampaignTrack}_${t}_`;if(Object.keys(state.completedEncounters).some(k=>k.startsWith(p)))$('battleChoices').innerHTML='<div class="text-xs text-muted p-2">✓ Today\'s encounter on this track is done. The next one unlocks tomorrow.</div>'};
+const _rb=window.resolveCampaignBattle;
+window.resolveCampaignBattle=function(i){const p=`${activeCampaignTrack}_${getTodayStr()}_`;if(Object.keys(state.completedEncounters).some(k=>k.startsWith(p)))return showToast('One encounter per track each day. Return tomorrow!');_rb(i)};
+window.saveJournalEntry=function(){const c=$('journalCategory').value,t=$('journalInput').value.trim();if(!t)return showToast('Please type your prayer first.');state.journal.unshift({id:Date.now(),category:c,text:t,date:new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})});$('journalInput').value='';const k=getTodayStr()+'_journal';if(state.completedQuests[k]){showToast('📜 Prayer saved. (Daily prayer reward already claimed.)');saveState()}else{state.completedQuests[k]=true;addXP(15,'devotion',3,2,1);showToast('📜 Prayer Saved! +15 XP, +1 Seed')}};
+window.markAnswered=function(id){const it=state.journal.find(j=>j.id===id);if(!it)return;it.category='Answered';const k=getTodayStr()+'_answered';if(state.completedQuests[k]){showToast('🙌 Marked answered. (Daily reward already claimed.)');saveState();return}state.completedQuests[k]=true;addXP(25,'devotion',5,5);showToast('🙌 Praise God! +25 XP, +5 Gems');confetti({particleCount:100,spread:70,origin:{y:.6}})};
+$('mode-btn-ref').insertAdjacentHTML('afterend',`<button onclick="setArenaMode('books')" id="mode-btn-books" class="px-3 py-1.5 rounded-lg text-xs font-bold text-muted hover:text-cream transition">Books</button>`);
+const dp=(L,n,s)=>{const a=shuf([...Array(L).keys()],rng(Math.floor(n/L)*7717+s));return a[((n%L)+L)%L]};
+const CHR=[`Abraham|Genesis 12|Faith means going before you can see the map.`,`Joseph|Genesis 37-50|What others meant for evil, God meant for good.`,`Moses|Exodus 3|God uses the unqualified who say yes.`,`Joshua|Joshua 1|Courage comes from God's presence, not your own strength.`,`Ruth|Ruth 1|Loyal love reshapes whole family lines.`,`Hannah|1 Samuel 1|Bring your deepest ache to God in prayer.`,`David|1 Samuel 17|God looks at the heart, not the resume.`,`Elijah|1 Kings 19|God meets the weary in a gentle whisper.`,`Esther|Esther 4|You may be placed here for such a time as this.`,`Job|Job 42|Trust God even when answers never come.`,`Daniel|Daniel 6|Steady daily devotion outlasts public pressure.`,`Jonah|Jonah 4|God's mercy is wider than our comfort.`,`Nehemiah|Nehemiah 4|Pray, then work. Prayer and action belong together.`,`Mary|Luke 1|Surrender says yes before it understands.`,`Peter|Matthew 14|Sink, get lifted, and keep following.`,`Martha and Mary|Luke 10|Sitting at Jesus' feet is the better part.`,`Zacchaeus|Luke 19|Jesus seeks the very people everyone else dismisses.`,`Paul|Acts 9|No one is beyond God's transforming grace.`,`Barnabas|Acts 4|Encouragement can change someone's whole story.`,`Timothy|2 Timothy 1|Faith is often handed down through family.`,`Lydia|Acts 16|An open heart opens a home to the gospel.`,`John the Baptist|John 3|True greatness points away from itself to Christ.`,`Gideon|Judges 6|God calls the fearful mighty before they feel it.`,`Samuel|1 Samuel 3|Listening prayer: speak, Lord, your servant hears.`,`Noah|Genesis 6|Obedience looks foolish until the rain comes.`,`Sarah|Genesis 21|God keeps promises on His own timeline.`,`Jacob|Genesis 32|Wrestle with God until you receive His blessing.`,`Rahab|Joshua 2|Faith can come from the least expected place.`,`Deborah|Judges 4|God raises up leaders in every season.`,`Samson|Judges 16|Strength is a gift, and it can be squandered.`,`Solomon|1 Kings 3|Ask for wisdom before wealth.`,`Elisha|2 Kings 2|Ask boldly for a double portion of the Spirit.`,`Isaiah|Isaiah 6|Seeing God's holiness leads to: Here am I, send me.`,`Mary Magdalene|John 20|Love finds Jesus at the empty tomb.`,`Stephen|Acts 7|Forgive, even while suffering for the truth.`,`Thomas|John 20|Honest doubt can lead to deeper worship.`,`Priscilla and Aquila|Acts 18|Ordinary couples can mentor great teachers.`].map(s=>s.split('|'));
+const NAMES=[`Jehovah Jireh|The LORD Will Provide|Genesis 22:14`,`Jehovah Rapha|The LORD Who Heals|Exodus 15:26`,`Jehovah Nissi|The LORD My Banner|Exodus 17:15`,`Jehovah Shalom|The LORD Is Peace|Judges 6:24`,`Jehovah Rohi|The LORD My Shepherd|Psalm 23:1`,`Jehovah Tsidkenu|The LORD Our Righteousness|Jeremiah 23:6`,`Jehovah Shammah|The LORD Is There|Ezekiel 48:35`,`El Shaddai|God Almighty|Genesis 17:1`,`El Roi|The God Who Sees Me|Genesis 16:13`,`El Elyon|God Most High|Genesis 14:18-20`,`Adonai|Lord and Master|Psalm 8:1`,`Immanuel|God With Us|Matthew 1:23`,`Jehovah Sabaoth|The LORD of Hosts|1 Samuel 1:3`,`Elohim|The Mighty Creator|Genesis 1:1`,`Abba|Father|Romans 8:15`,`Prince of Peace|Our Reconciler|Isaiah 9:6`].map(s=>s.split('|'));
+const TRIV=[`Who built the ark?|Noah|Moses|Abraham|Enoch`,`How many days and nights did the flood rain fall?|40|7|150|100`,`Who was swallowed by a great fish?|Jonah|Elijah|Amos|Micah`,`Who interpreted Pharaoh's dreams?|Joseph|Moses|Daniel|Aaron`,`Which sea did Israel cross on dry ground?|Red Sea|Dead Sea|Sea of Galilee|Mediterranean`,`How many disciples did Jesus choose?|12|7|70|10`,`What did Jesus turn water into at Cana?|Wine|Milk|Oil|Honey`,`Who denied Jesus three times?|Peter|Judas|Thomas|Andrew`,`Who was thrown into the lions' den?|Daniel|David|Samson|Elijah`,`Who defeated Goliath?|David|Saul|Jonathan|Samson`,`Where was Jesus born?|Bethlehem|Nazareth|Jerusalem|Capernaum`,`Which verse is famously the shortest in the English Bible?|Jesus wept|God is love|Be ye holy|Fear not`,`How many books are in the New Testament?|27|39|66|24`,`Who wrote most of the Psalms?|David|Solomon|Moses|Asaph`,`Who was the first king of Israel?|Saul|David|Solomon|Samuel`,`Which apostle was a tax collector?|Matthew|Peter|John|Philip`,`In which garden did Jesus pray before His arrest?|Gethsemane|Eden|Hebron|Bethany`,`Who was Moses' brother and spokesman?|Aaron|Joshua|Caleb|Hur`,`Which book comes first in the Bible?|Genesis|Exodus|Psalms|Matthew`,`What did God send to feed Israel in the wilderness?|Manna|Barley loaves|Figs|Fish`,`Who replaced Judas as an apostle?|Matthias|Barnabas|Silas|Timothy`,`Who was the mother of Samuel?|Hannah|Sarah|Ruth|Rebekah`,`On what mountain did Moses receive the Ten Commandments?|Sinai|Carmel|Zion|Ararat`,`Who baptized Jesus?|John the Baptist|Peter|Paul|Philip`,`Who was the oldest man in the Bible?|Methuselah|Noah|Adam|Enoch`,`Who was Jacob's twin brother?|Esau|Laban|Isaac|Reuben`,`What was Paul's name before his conversion?|Saul|Simon|Silas|Stephen`,`Who walked on water toward Jesus?|Peter|John|James|Andrew`,`How many plagues struck Egypt?|10|7|12|5`,`Which king of Israel was known for his wisdom?|Solomon|David|Hezekiah|Josiah`,`Which prophet was taken up in a whirlwind?|Elijah|Isaiah|Jeremiah|Amos`,`Whose walls fell after Israel marched around them?|Jericho|Ai|Babylon|Jerusalem`,`Who was the first martyr of the church?|Stephen|James|Peter|Paul`,`What is the last book of the Bible?|Revelation|Jude|Acts|Malachi`,`Who was Ruth's mother-in-law?|Naomi|Orpah|Hannah|Miriam`].map(s=>s.split('|'));
+const TAL=[[1,'Early Riser','+5% XP',60],[2,'Disciplined','+5% XP',120],[3,'Anointed Study','+10% XP',250],[4,'Cheerful Giver','+20% gem rewards',100],[5,'Seed Sower','+1 seed on seed rewards',150],[7,'Shadow Slayer','+25% boss damage',120]];
+const hasT=id=>(state.talents||[]).includes(id),tb=()=>(hasT(1)?.05:0)+(hasT(2)?.05:0)+(hasT(3)?.1:0);
+const fd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const weekDates=()=>{const d=new Date(),o=(d.getDay()+6)%7;return[...Array(7).keys()].map(i=>fd(new Date(d.getFullYear(),d.getMonth(),d.getDate()-o+i)))};
+const cnt=(o,ds)=>Object.keys(o).filter(k=>ds.includes(k.slice(0,10))).length;
+const WQ=[{id:'b',lb:'Complete 12 bounties',goal:12,f:ds=>cnt(state.completedBounties,ds)},{id:'a',lb:'Win 5 Arena trials',goal:5,f:ds=>cnt(state.completedArena,ds)},{id:'p',lb:'Walk 5 Pilgrimage stations',goal:5,f:ds=>ds.filter(d=>state.completedEncounters['pil_'+d]).length},{id:'j',lb:'Write a prayer on 4 days',goal:4,f:ds=>ds.filter(d=>state.completedQuests[d+'_journal']).length},{id:'v',lb:'Reflect on the verse 5 days',goal:5,f:ds=>ds.filter(d=>state.completedQuests[d+'_scripture']).length}];
+const cq=sfx=>Object.keys(state.completedQuests).filter(k=>k.endsWith(sfx)).length;
+AD.push(['grat','🙌','Gratitude Days',[1,7,30,100,365],()=>cq('_grat')],['study','🧑‍🏫','Characters Studied',[1,10,24,100,365],()=>cq('_study')],['name','✨','Names of God',[1,7,16,50,100],()=>cq('_name')],['week','🏆','Weekly Goals',[1,5,20,52,150],()=>Object.keys(state.completedQuests).filter(k=>/^wk\d+_[a-z]$/.test(k)).length],['talent','🌟','Talents',[1,3,6],()=>(state.talents||[]).length]);
+function triviaQ(r,head,box){const q=TRIV[Math.floor(r()*TRIV.length)],o=shuf(q.slice(1),r);A.o=o;A.ans=q[1];box.innerHTML=`${head}<div class="text-[10px] text-gold font-bold uppercase">Bible Trivia</div><div class="text-sm font-serif text-cream">${esc(q[0])}</div><div class="grid grid-cols-2 gap-2">${o.map((w,j)=>`<button onclick="arenaPick(${j})" class="bg-panelLight border border-line px-3 py-2 rounded-xl text-xs font-semibold text-cream hover:border-gold">${esc(w)}</button>`).join('')}</div>`}
+window.studyDone=k=>{const t=getTodayStr();if(state.completedQuests[t+'_'+k])return showToast('Already done today.');state.completedQuests[t+'_'+k]=true;if(k==='study'){addXP(30,'wisdom',3,3,1);showToast('🧑‍🏫 Studied! +30 XP base')}else{addXP(20,'devotion',2,2,1);showToast('✨ Meditated! +20 XP base')}};
+window.saveGrat=()=>{const t=getTodayStr();if(state.completedQuests[t+'_grat'])return;const a=[0,1,2].map(i=>$('g'+i).value.trim().slice(0,120)).filter(Boolean);if(!a.length)return showToast('Write at least one thing you are thankful for.');state.gratitude=state.gratitude||{};state.gratitude[t]=a;state.completedQuests[t+'_grat']=true;addXP(15+5*a.length,'grace',a.length,2,1);showToast('🙌 Gratitude saved!')};
+window.claimWeek=id=>{const ds=weekDates(),w=Math.floor((dayNum()+3)/7),g=WQ.find(x=>x.id===id),k='wk'+w+'_'+id;if(state.completedQuests[k]||g.f(ds)<g.goal)return showToast('Not ready yet.');state.completedQuests[k]=true;state.gems+=10;addXP(100,'faith',3,0,1);showToast('🏆 Weekly goal! +100 XP base, +10 💎')};
+window.claimGrand=()=>{const w=Math.floor((dayNum()+3)/7),k='wk'+w+'_all';if(state.completedQuests[k]||!WQ.every(g=>state.completedQuests['wk'+w+'_'+g.id]))return;state.completedQuests[k]=true;state.gems+=25;const r=giveRelic();confetti({particleCount:150,spread:100});showToast('🏆 Grand weekly reward! +25 💎'+(r>=0?' + '+relic(r).n:''));saveState()};
+window.rosterAdd=()=>{const v=$('rname').value.trim().slice(0,40);if(!v)return;state.roster=state.roster||[];if(state.roster.length>=15)return showToast('Roster is full (15).');state.roster.push({id:Date.now(),name:v,last:'',n:0});saveState()};
+window.rosterPray=id=>{const t=getTodayStr(),p=(state.roster||[]).find(x=>x.id===id);if(!p||p.last===t)return;p.last=t;p.n++;const k=t+'_roster';if(state.completedQuests[k]){showToast('🙏 Prayed. (Daily roster reward already claimed.)');saveState()}else{state.completedQuests[k]=true;addXP(20,'devotion',2,2,1);showToast('🙏 Interceding! +20 XP base')}};
+window.rosterDel=id=>{state.roster=(state.roster||[]).filter(x=>x.id!==id);saveState()};
+window.buyTalent=id=>{const T=TAL.find(x=>x[0]===id);state.talents=state.talents||[];if(hasT(id))return;if(state.gems<T[3])return showToast('Not enough Grace Gems.');state.gems-=T[3];state.talents.push(id);showToast('🌟 Talent unlocked: '+T[1]);saveState()};
+function studyHTML(){const n=dayNum(),t=getTodayStr(),q=state.completedQuests,c=CHR[dp(CHR.length,n,3)],nm=NAMES[dp(NAMES.length,n,5)],ds=weekDates(),w=Math.floor((n+3)/7),ros=state.roster||[],gr=state.gratitude||{},tl=state.talents||[];
+const card=(h,b)=>`<div class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-3"><h3 class="font-serif text-lg font-bold text-cream">${h}</h3>${b}</div>`,btn=(on,lb,d)=>`<button onclick="${on}" ${d?'disabled':''} class="w-full py-2 rounded-xl text-xs font-bold ${d?'bg-line text-muted':'bg-gold text-darkbg'}">${lb}</button>`,inp='w-full bg-darkbg text-cream border border-line rounded-xl p-2.5 text-xs outline-none focus:border-gold';
+const wk=WQ.map(g=>{const p=Math.min(g.goal,g.f(ds)),cl=q['wk'+w+'_'+g.id],ok=p>=g.goal;return `<div class="space-y-1"><div class="flex justify-between text-xs"><span class="text-cream font-semibold">${g.lb}</span><span class="text-muted">${p}/${g.goal}</span></div><div class="h-2 bg-darkbg rounded-full overflow-hidden"><div class="h-full bg-leafGreen" style="width:${p/g.goal*100}%"></div></div>${ok&&!cl?`<button onclick="claimWeek('${g.id}')" class="text-[11px] font-bold text-gold">Claim +100 XP, +10 💎</button>`:cl?'<span class="text-[11px] text-leafGreen font-bold">Claimed ✓</span>':''}</div>`}).join('');
+const all=WQ.every(g=>q['wk'+w+'_'+g.id]),grand=q['wk'+w+'_all'];
+const gh=Object.entries(gr).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,5).map(([d,a])=>`<div class="text-xs bg-darkbg p-2 rounded-xl border border-line"><span class="text-gold font-bold">${d}</span> ${a.map(esc).join(' · ')}</div>`).join('');
+return card('🧑‍🏫 Character of the Day',`<div class="font-serif font-bold text-gold">${c[0]}</div><div class="text-[11px] text-muted">${c[1]}</div><p class="text-sm text-cream">${c[2]}</p>${btn("studyDone('study')",q[t+'_study']?'Studied today ✓':'Read the passage and reflect (+30 XP)',q[t+'_study'])}`)
++card('✨ Name of God',`<div class="font-serif font-bold text-gold">${nm[0]}: ${nm[1]}</div><div class="text-[11px] text-muted">${nm[2]}</div>${btn("studyDone('name')",q[t+'_name']?'Meditated today ✓':'Meditate on this name (+20 XP)',q[t+'_name'])}`)
++card('🙌 Gratitude Log',(q[t+'_grat']?'<p class="text-xs text-leafGreen font-bold">Today\'s thanks recorded ✓</p>':`${[0,1,2].map(i=>`<input id="g${i}" maxlength="120" class="${inp}" placeholder="I am thankful for... (${i+1})">`).join('')}${btn('saveGrat()','Save gratitude (+20 XP, once a day)',0)}`)+gh)
++card('🏆 Weekly Goals',wk+(all?btn('claimGrand()',grand?'Grand reward claimed ✓':'Claim Grand Reward: +25 💎 and a relic',grand):'<p class="text-[10px] text-muted">Claim all five for a grand reward. Resets Monday.</p>'))
++card('🙏 Intercession Roster',`<p class="text-[11px] text-muted">People you pray for. The XP reward comes once per day, however many you pray for.</p>${ros.map(p=>`<div class="flex items-center justify-between bg-darkbg p-2 rounded-xl border border-line text-xs"><span class="text-cream">${esc(p.name)} <span class="text-muted">· ${p.n}x</span></span><span class="flex gap-3"><button onclick="rosterPray(${p.id})" ${p.last===t?'disabled':''} class="font-bold ${p.last===t?'text-muted':'text-gold'}">${p.last===t?'Prayed ✓':'Pray 🙏'}</button><button onclick="rosterDel(${p.id})" class="text-danger">✕</button></span></div>`).join('')}<div class="flex gap-2"><input id="rname" maxlength="40" class="${inp}" placeholder="Add a name..."><button onclick="rosterAdd()" class="bg-gold text-darkbg text-xs font-bold px-3 rounded-xl">Add</button></div>`)
++card('🌟 Talents',`<p class="text-[11px] text-muted">Permanent upgrades bought with Grace Gems.</p>${TAL.map(x=>`<div class="flex items-center justify-between text-xs"><div><div class="font-bold text-cream">${x[1]}</div><div class="text-[10px] text-muted">${x[2]}</div></div><button onclick="buyTalent(${x[0]})" ${tl.includes(x[0])?'disabled':''} class="px-3 py-1.5 rounded-xl font-bold ${tl.includes(x[0])?'bg-line text-muted':'bg-gem text-darkbg'}">${tl.includes(x[0])?'Owned':'💎 '+x[3]}</button></div>`).join('')}`)}
+$('sec-legacy').insertAdjacentHTML('afterend','<section id="sec-study" class="tab-content hidden space-y-5"></section>');
+const nv=document.querySelector('nav>div');nv.className='flex gap-0.5 text-center text-[9px] overflow-x-auto max-w-xl mx-auto';
+nv.insertAdjacentHTML('beforeend',`<button onclick="switchTab('study')" id="tab-study" class="nav-btn py-2 px-0.5 rounded-xl text-muted flex flex-col items-center hover:text-cream"><span class="text-base">📚</span><span>Study</span></button>`);
+nv.querySelectorAll('button').forEach(b=>b.classList.add('flex-1','min-w-[54px]'));
+$('mode-btn-books').insertAdjacentHTML('afterend',`<button onclick="setArenaMode('trivia')" id="mode-btn-trivia" class="px-3 py-1.5 rounded-lg text-xs font-bold text-muted hover:text-cream transition">Trivia</button>`);
+DS.push('Sit outside for 10 minutes and thank God for creation','Declutter ten items and give them away','Share a meal with no screens','Memorize a verse while doing a chore','Spend one hour in complete silence','Write your top three worries and pray over each');KV.push('Pay for the order of','Offer to help with a task for','Pray over a message you send to','Bring a small treat to');PR.push('Which of God\'s promises do I need most today?','What am I avoiding that God has asked of me?','What would I do if I trusted God fully this week?','Who needs my encouragement, and how will I give it?','What am I proud of that I should give back to God?');
+const CW=['Write a short psalm of your own','Sing or hum a hymn all the way through','Draw or doodle today\'s verse','Write a letter to God','Photograph three things that show God\'s goodness','Write a blessing for a friend and send it','Rewrite today\'s verse in your own words','Cook something to share as an act of love','Write a one-sentence prayer for each part of your day'];
+const _gb=window.getDailyBounties;window.getDailyBounties=function(){const o=_gb(),r=rng(dayNum()*104729+7);o.push({id:'p7',title:'🎨 Creative Worship',desc:CW[Math.floor(r()*CW.length)]+'.',xp:30,gems:3,stat:'faith'});return o};
+const SF={advent:['Advent Rose',8],christmas:['Christmas Rose',9],epiphany:['Star Flower',9],newyear:['Snowdrop',8],lent:['Lenten Rose',7],holyweek:['Passion Flower',9],easter:['Easter Lily',10],pentecost:['Flame Lily',10],thanksgiving:['Harvest Gourd',8],reformation:['Reformation Rose',8]};
+const _ps=window.plantSeed;window.plantSeed=function(i){const f=SF[season(new Date()).id],had=state.seeds>0;_ps(i);if(f&&had&&Math.random()<.35){state.garden[i].type='✨ '+f[0];state.garden[i].val=f[1];saveState();showToast('✨ A seasonal '+f[0]+' sprouts! (worth '+f[1]+' 💎)')}};
+function planHTML(){const g=state.pilgrim,n=14,rows=[...Array(n).keys()].map(i=>`<div class="flex justify-between text-xs border-b border-line/40 py-1"><span class="text-gold font-bold">Day ${i+1}</span><span class="text-cream">${chap(g+i)}</span></div>`).join(''),fin=new Date(Date.now()+(1189-g%1189)*864e5).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});return `<div class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-3"><h3 class="font-serif text-lg font-bold text-cream">📖 Pilgrimage Stations</h3><p class="text-[11px] text-muted">Your next ${n} Pilgrimage stations. At one station a day, you finish this lap around ${fin}.</p>${rows}<p class="text-[11px] text-muted">${esc(bookLine(g))}</p><button onclick="copyPlan()" class="w-full py-2 rounded-xl text-xs font-bold bg-panelLight text-cream">Copy plan as text</button><p class="text-[10px] text-muted">To print or save as PDF, use the artifact's Export → PDF.</p></div>`}
+window.copyPlan=()=>{const g=state.pilgrim,tx='My Abide reading plan: '+[...Array(14).keys()].map(i=>'Day '+(i+1)+': '+chap(g+i)).join(', ');try{navigator.clipboard.writeText(tx).then(()=>showToast('📋 Plan copied!'),()=>showToast('Copy is not available here.'))}catch(e){showToast('Copy is not available here.')}};
+$('tab-bounties').firstElementChild.textContent='🎯';
+const _st=window.switchTab;window.switchTab=function(t){_st(t);const b=$('tab-'+t);if(b)b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})};
+document.head.insertAdjacentHTML('beforeend','<style>nav>div{overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding:0 6px}nav>div::-webkit-scrollbar{display:none}.nav-btn{flex:0 0 auto!important;min-width:68px!important;padding:6px 8px!important;overflow:hidden;white-space:nowrap;scroll-snap-align:center;gap:2px;line-height:1.1}.nav-btn span:first-child{font-size:20px;line-height:1;display:block}.nav-btn span:last-child{font-size:10px;font-weight:600}#sec-arena .flex.gap-1.bg-darkbg{flex-wrap:wrap}.bg-panel,.bg-darkbg{overflow-wrap:anywhere}.class-btn{min-width:0;overflow:hidden}button{max-width:100%}@media print{nav,header,#toast{display:none!important}body{background:#fff!important;color:#000!important}}</style>');
+const ALL=[];BK.forEach((b,i)=>{for(let c=1;c<=b.c;c++)ALL.push([i,c])});
+const PLANS=[{id:'mix',n:'Balanced Year',d:365,s:'mix',desc:'Some Old Testament, some New Testament and a Psalm every day. The whole Bible in 365 days.'},{id:'seq',n:'Cover to Cover',d:365,s:'seq',desc:'Genesis to Revelation in order, in one year.'},{id:'q90',n:'90-Day Sprint',d:90,s:'seq',desc:'An intense read-through, Genesis to Revelation, in three months.'},{id:'two',n:'Two-Year Journey',d:730,s:'seq',desc:'A gentle pace through the whole Bible over two years.'}];
+const SC={},streams=p=>p.s==='seq'?[ALL]:[ALL.filter(x=>x[0]!==18&&x[0]<39),ALL.filter(x=>x[0]>=39),ALL.filter(x=>x[0]===18)];
+const dayCh=(p,d)=>{const S=SC[p.id]||(SC[p.id]=streams(p));return S.flatMap(a=>a.slice(Math.floor(d*a.length/p.d),Math.floor((d+1)*a.length/p.d)))};
+const rs=chs=>{const o=[];for(const[i,c]of chs){const l=o[o.length-1];if(l&&l.i===i&&l.e===c-1)l.e=c;else o.push({i,s:c,e:c})}return o.map(x=>BK[x.i].n+' '+(x.s===x.e?x.s:x.s+'-'+x.e)).join('; ')};
+const dsince=s=>{const a=s.split('-').map(Number),b=getTodayStr().split('-').map(Number);return Math.round((Date.UTC(b[0],b[1]-1,b[2])-Date.UTC(a[0],a[1]-1,a[2]))/864e5)};
+const addDays=(s,n)=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2]+n).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})};
+AD.push(['plan','📖','Plan Days Read',[1,7,30,100,365,730],()=>state.planDays||0],['bible','🏆','Bibles Finished',[1,2,3,5],()=>state.planDone||0]);
+window.planGo=id=>{state.plan={id,start:getTodayStr(),next:0,ms:{}};saveState();showToast('📖 Plan started! Day 1 is ready.')};
+window.planDone=()=>{const P=state.plan,p=P&&PLANS.find(x=>x.id===P.id);if(!p||P.next>=p.d)return;if(P.next>dsince(P.start))return showToast(`You're caught up! The next day unlocks tomorrow.`);const t=getTodayStr(),k=t+'_plan';P.next++;state.planDays=(state.planDays||0)+1;let m='📖 Day '+P.next+' complete!';[25,50,75].forEach(x=>{if(P.next/p.d*100>=x&&!P.ms[x]){P.ms[x]=1;state.gems+=15;m+=' '+x+'% milestone: +15 💎'}});if(P.next>=p.d){state.planDone=(state.planDone||0)+1;state.gems+=100;P.fin=t;const r=giveRelic();m='🏆 You finished the whole Bible! +100 💎'+(r>=0?' + '+relic(r).n:'');confetti({particleCount:200,spread:120})}if(!state.completedQuests[k]){state.completedQuests[k]=true;showToast(m);addXP(40,'wisdom',3,3,1)}else{showToast(m+' (daily XP already claimed)');saveState()}};
+let arm=0;window.planAbandon=()=>{const P=state.plan;if(P&&!P.fin&&!arm){arm=1;showToast('Tap again to confirm abandoning this plan.');setTimeout(()=>arm=0,4000);return}arm=0;state.plan=null;saveState()};
+window.planCopy=()=>{const P=state.plan,p=P&&PLANS.find(x=>x.id===P.id);if(!p)return;const tx=p.n+': '+[...Array(p.d).keys()].map(d=>'Day '+(d+1)+' '+rs(dayCh(p,d))).join(' | ');try{navigator.clipboard.writeText(tx).then(()=>showToast('📋 Full schedule copied!'),()=>showToast('Copy is not available here.'))}catch(e){showToast('Copy is not available here.')}};
+function bibleHTML(){const P=state.plan,card=(h,b)=>`<div class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-3"><h3 class="font-serif text-lg font-bold text-cream">${h}</h3>${b}</div>`;
+if(!P)return card('📜 Whole Bible Plan',`<p class="text-[11px] text-muted">Read all 1,189 chapters. Pick a pace. One new day unlocks each calendar day, and finishing a day earns XP once.</p>${PLANS.map(p=>`<div class="bg-darkbg p-3 rounded-xl border border-line space-y-1"><div class="flex justify-between"><span class="font-bold text-cream text-sm">${p.n}</span><span class="text-[10px] text-gold font-bold">${p.d} days</span></div><p class="text-[11px] text-muted">${p.desc} About ${(1189/p.d).toFixed(1)} chapters a day.</p><button onclick="planGo('${p.id}')" class="w-full py-2 rounded-xl text-xs font-bold bg-gold text-darkbg">Start this plan</button></div>`).join('')}`);
+const p=PLANS.find(x=>x.id===P.id),ds=dsince(P.start),fin=P.next>=p.d,pct=Math.round(P.next/p.d*100),can=!fin&&P.next<=ds,beh=Math.max(0,ds+1-P.next),cnt=BK.map(()=>0);for(let d=0;d<P.next;d++)dayCh(p,d).forEach(x=>cnt[x[0]]++);
+const chips=BK.map((b,i)=>{const f=cnt[i]/b.c;return `<div title="${b.n}: ${Math.round(f*100)}%" style="width:34px;height:24px;font-size:9px;border-radius:6px;display:flex;align-items:center;justify-content:center;border:1px solid ${f>=1?'#458552':f>0?'#dfb76c':'#2a402e'};background:${f>=1?'rgba(69,133,82,.35)':f>0?'rgba(223,183,108,.2)':'transparent'};color:#f5efe0">${b.n.replace(' ','').slice(0,3)}</div>`}).join('');
+const up=[...Array(7).keys()].map(i=>P.next+i).filter(d=>d<p.d).map(d=>`<div class="flex justify-between gap-3 text-xs border-b border-line/40 py-1"><span class="text-gold font-bold whitespace-nowrap">Day ${d+1}</span><span class="text-cream text-right">${rs(dayCh(p,d))}</span></div>`).join('');
+const pace=fin?`Finished ${P.fin}`:beh>1?`${beh-1} day${beh>2?'s':''} behind. Catch up by marking days complete.`:'On pace';
+return card('📜 Whole Bible Plan: '+p.n,`<div class="flex justify-between text-[11px] text-muted"><span>Day ${Math.min(P.next+1,p.d)} of ${p.d} · ${pct}%</span><span>${esc(pace)}</span></div><div class="h-2 bg-darkbg rounded-full overflow-hidden"><div class="h-full bg-gold" style="width:${pct}%"></div></div>${fin?`<p class="text-sm text-gold font-serif">🏆 You have read the whole Bible. Well done, good and faithful servant.</p>`:`<div class="bg-darkbg p-3 rounded-xl border border-gold/40"><div class="text-[10px] text-gold uppercase font-bold">${can?'Today':'Next reading'} · Day ${P.next+1}</div><div class="text-sm font-serif text-cream mt-1">${rs(dayCh(p,P.next))}</div></div><button onclick="planDone()" ${can?'':'disabled'} class="w-full py-2.5 rounded-xl text-xs font-bold ${can?'bg-gold text-darkbg':'bg-line text-muted'}">${can?'Mark Day '+(P.next+1)+' complete (+40 XP once a day)':'Done for today ✓ Unlocks tomorrow'}</button>`}<div class="text-[11px] text-muted">Started ${addDays(P.start,0)} · finish around ${addDays(P.start,p.d)}</div>${up?`<div class="text-[10px] text-gold uppercase font-bold">Coming up</div>${up}`:''}<div class="text-[10px] text-gold uppercase font-bold">Book map (green = finished)</div><div class="flex flex-wrap gap-1">${chips}</div><div class="flex gap-2"><button onclick="planCopy()" class="flex-1 py-2 rounded-xl text-xs font-bold bg-panelLight text-cream">Copy full schedule</button><button onclick="planAbandon()" class="flex-1 py-2 rounded-xl text-xs font-bold bg-danger/10 text-danger border border-danger/30">${fin?'Start another plan':'Abandon plan'}</button></div>`)}
+const _ra2=window.renderAll;window.renderAll=function(){_ra2();$('sec-study').innerHTML=studyHTML()+bibleHTML()+planHTML()};
+if(state.shieldUsed){delete state.shieldUsed;setTimeout(()=>showToast('🛡️ Your Streak Shield saved your streak!'),900)}
+renderAll();
+})();
+
+</script>
+</body>
+</html>
