@@ -2420,7 +2420,11 @@ function showToast(msg) {
     t.classList.add('opacity-0', 'pointer-events-none');
   }, 3000);
 }
-
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 window.onload = function() {
   if (state.shieldUsed) {
     delete state.shieldUsed;
