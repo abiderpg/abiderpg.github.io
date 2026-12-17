@@ -2427,5 +2427,559 @@ window.onload = function() {
   renderAll();
 };
 </script>
+<!-- EMBEDDED KJV PLACEHOLDER -->
+<script id="embedded-kjv-data" type="application/json"></script>
+
+<!-- MEGA FEATURE PACK: DEVOTIONALS, WALK SUMMARY, VAULT BLITZ, MONTHLY CHALLENGES, KJV & LOCAL AI -->
+<script>
+(function () {
+  'use strict';
+
+  const WEEKLY_DEVOTIONALS = [
+    {
+      id: 'peace_storm',
+      title: 'Peace in the Storm',
+      theme: 'Trust & Rest',
+      icon: '🕊️',
+      days: [
+        { ref: 'Mark 4:39', title: 'He Speaks Calm', thought: 'Even when the waves feel louder than everything else, Jesus is still in the boat with you.', prompt: 'What storm is taking up the most space in your mind right now?', prayer: 'Jesus, speak peace over the storm in my heart today.' },
+        { ref: 'Psalm 46:10', title: 'Stop Striving', thought: 'Being still is not quitting—it is trusting that God is still God when you pause.', prompt: 'Where can you slow down for five quiet minutes today?', prayer: 'Lord, teach me to rest in who You are.' },
+        { ref: 'John 14:27', title: 'A Different Kind of Peace', thought: 'The world gives peace only when things go right. Christ gives peace right in the middle of the storm.', prompt: 'How is God’s peace different from just having an easy day?', prayer: 'Give me Your steady peace that circumstances cannot steal.' },
+        { ref: '1 Peter 5:7', title: 'Handing Over the Weight', thought: 'You were never meant to carry every worry alone. Casting your care means letting go.', prompt: 'Name one worry you are choosing to hand over to God today.', prayer: 'Father, I place this weight in Your hands because You care for me.' },
+        { ref: 'Isaiah 26:3', title: 'Where Your Mind Stays', thought: 'Peace grows where your attention lives. Fixing your thoughts on God anchors your day.', prompt: 'What truth about God do you need to repeat to yourself today?', prayer: 'Keep my mind stayed on You, Lord.' },
+        { ref: 'Philippians 4:6-7', title: 'Prayer Over Panic', thought: 'Every time anxiety knocks, treat it like a reminder to turn straight to prayer with thanksgiving.', prompt: 'List two things you can thank God for even before the answer comes.', prayer: 'Guard my heart and mind in Christ Jesus today.' },
+        { ref: 'Matthew 11:28', title: 'Come and Rest', thought: 'Jesus does not ask you to fix your exhaustion before coming to Him—He invites you right now.', prompt: 'Look back at this week: where did God show up with quiet strength?', prayer: 'Thank You for walking with me through this whole week. Amen.' }
+      ]
+    },
+    {
+      id: 'abiding_vine',
+      title: 'Abiding in the Vine',
+      theme: 'Spiritual Growth',
+      icon: '🌿',
+      days: [
+        { ref: 'John 15:5', title: 'Connected, Not Performing', thought: 'A branch does not strain to make fruit—it just stays connected to the vine.', prompt: 'Where have you been trying to do things purely in your own strength?', prayer: 'Jesus, keep me rooted in You today.' },
+        { ref: 'Galatians 5:22-23', title: 'Slow Fruit', thought: 'Real spiritual growth takes time. Love, joy, and patience grow quietly over steady days.', prompt: 'Which Fruit of the Spirit do you want to notice more this week?', prayer: 'Spirit of God, grow Your fruit in my character.' },
+        { ref: 'Psalm 1:2-3', title: 'Planted by Water', thought: 'What feeds your soul determines how steady you stay when dry seasons hit.', prompt: 'What habit helps your faith stay watered each week?', prayer: 'Root me deeply in Your Word like a tree by streams of water.' },
+        { ref: 'Colossians 3:23', title: 'Ordinary Worship', thought: 'Abiding happens in everyday work, school, and chores—not just during quiet time.', prompt: 'What ordinary task today can you offer as worship to God?', prayer: 'Help me do today’s work heartily as for You.' },
+        { ref: 'James 1:5', title: 'Asking for Wisdom', thought: 'You don’t have to figure out everything alone. God loves giving wisdom generously.', prompt: 'What decision or situation do you need God’s wisdom for?', prayer: 'Lord, give me clarity and wisdom for my next step.' },
+        { ref: '2 Corinthians 12:9', title: 'Strength in Weakness', thought: 'Your weak spots are often where God’s grace shines the brightest.', prompt: 'How can you give yourself grace in an area where you feel stretched thin?', prayer: 'Thank You that Your grace is enough for me.' },
+        { ref: 'Hebrews 13:8', title: 'The Unchanging Anchor', thought: 'Seasons change, feelings shift, and weeks fly by—but Jesus stays faithful the same every day.', prompt: 'What is one takeaway from this week’s devotional you want to remember?', prayer: 'Thank You for being my steady anchor. Amen.' }
+      ]
+    }
+  ];
+
+  const MONTHLY_CHALLENGES = [
+    { id: 'gratitude_30', icon: '🙌', title: '30 Days of Gratitude', target: 15, rewardXP: 120, rewardGems: 15, desc: 'Log gratitude or prayers across 15 days.' },
+    { id: 'kindness_10', icon: '🤝', title: '10 Acts of Quiet Kindness', target: 10, rewardXP: 90, rewardGems: 12, desc: 'Complete 10 bounties or love-in-action rhythms.' },
+    { id: 'word_walk', icon: '📖', title: 'Word & Vault Walker', target: 12, rewardXP: 110, rewardGems: 15, desc: 'Reflect on verses or win Arena/Vault rounds 12 times.' }
+  ];
+
+  let vaultBlitzTarget = null;
+  let vaultBlitzHintLevel = 0;
+
+  function ensureMegaState() {
+    if (typeof state === 'undefined' || !state) return;
+    state.weeklyDevo = state.weeklyDevo || { packId: 'peace_storm', completedDays: {}, packsFinished: 0 };
+    state.monthlyClaimed = state.monthlyClaimed || {};
+    state.vaultBlitzWins = state.vaultBlitzWins || 0;
+  }
+
+  function getMonthlyProgress(id) {
+    ensureMegaState();
+    if (id === 'gratitude_30') {
+      const gratDays = Object.keys(state.gratitude || {}).length;
+      const prayerCount = (state.journal || []).length;
+      return Math.max(gratDays, Math.min(30, prayerCount));
+    }
+    if (id === 'kindness_10') {
+      const bountyCount = Object.keys(state.completedBounties || {}).length;
+      const rhythmKindness = Object.values(state.rhythmsLog || {}).filter(x => x && x.kindness).length;
+      return bountyCount + rhythmKindness;
+    }
+    if (id === 'word_walk') {
+      const verseRefs = Object.keys(state.completedQuests || {}).filter(k => k.endsWith('_scripture')).length;
+      const arenaCount = Object.keys(state.completedArena || {}).length + (state.practiceWins || 0) + (state.vaultBlitzWins || 0);
+      return verseRefs + arenaCount;
+    }
+    return 0;
+  }
+
+  window.switchDevoPack = function (packId) {
+    ensureMegaState();
+    state.weeklyDevo.packId = packId;
+    saveState();
+  };
+
+  window.completeDevoDay = function (packId, dayIdx) {
+    ensureMegaState();
+    const key = `${packId}_${dayIdx}`;
+    if (state.weeklyDevo.completedDays[key]) return;
+    const pack = WEEKLY_DEVOTIONALS.find(p => p.id === packId);
+    if (!pack) return;
+    const day = pack.days[dayIdx];
+    const noteEl = document.getElementById(`devoNote_${dayIdx}`);
+    const noteText = noteEl ? noteEl.value.trim() : '';
+
+    state.weeklyDevo.completedDays[key] = true;
+    if (noteText && Array.isArray(state.journal)) {
+      state.journal.unshift({
+        id: Date.now(),
+        category: 'Praise',
+        text: `[Weekly Devotional: ${pack.title} — Day ${dayIdx + 1} (${day.ref})] ${noteText}`,
+        date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+      });
+    }
+
+    const doneCount = pack.days.filter((_, i) => state.weeklyDevo.completedDays[`${packId}_${i}`]).length;
+    if (doneCount === pack.days.length) {
+      state.weeklyDevo.packsFinished = (state.weeklyDevo.packsFinished || 0) + 1;
+      addXP(100, 'devotion', 4, 15, 2);
+      if (typeof confetti === 'function') confetti({ particleCount: 120, spread: 80 });
+      showToast(`🎉 Finished "${pack.title}"! +100 XP, +15 Gems, +2 Seeds!`);
+    } else {
+      addXP(25, 'devotion', 2, 2, 1);
+      showToast(`📖 Day ${dayIdx + 1} complete! +25 XP, +2 Gems, +1 Seed`);
+    }
+  };
+
+  window.resetDevoPack = function (packId) {
+    ensureMegaState();
+    for (let i = 0; i < 7; i++) delete state.weeklyDevo.completedDays[`${packId}_${i}`];
+    saveState();
+    showToast('🔄 Devotional week reset!');
+  };
+
+  window.claimMonthlyChallenge = function (id) {
+    ensureMegaState();
+    const ch = MONTHLY_CHALLENGES.find(x => x.id === id);
+    if (!ch || state.monthlyClaimed[id]) return;
+    if (getMonthlyProgress(id) < ch.target) return showToast('Keep going—goal not reached yet!');
+    state.monthlyClaimed[id] = true;
+    addXP(ch.rewardXP, 'faith', 3, ch.rewardGems, 2);
+    if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 70 });
+    showToast(`🏅 ${ch.title} claimed! +${ch.rewardXP} XP, +${ch.rewardGems} Gems`);
+  };
+
+  window.startVaultBlitz = function () {
+    if (!Array.isArray(state.vault) || !state.vault.length) {
+      return showToast('Add verses to your Memory Vault on the Home tab first!');
+    }
+    const ref = state.vault[Math.floor(Math.random() * state.vault.length)];
+    const found = (typeof V !== 'undefined' && Array.isArray(V)) ? V.find(x => x.ref === ref) : null;
+    vaultBlitzTarget = found || { ref, text: 'Trust in the LORD with all thine heart.' };
+    vaultBlitzHintLevel = 0;
+    renderVaultBlitzCard();
+  };
+
+  window.revealVaultHint = function () {
+    if (!vaultBlitzTarget) return;
+    vaultBlitzHintLevel = Math.min(2, vaultBlitzHintLevel + 1);
+    renderVaultBlitzCard();
+  };
+
+  window.checkVaultBlitz = function () {
+    if (!vaultBlitzTarget) return;
+    const input = document.getElementById('vaultBlitzInput');
+    const guess = (input ? input.value : '').trim().toLowerCase();
+    const words = vaultBlitzTarget.text.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(w => w.length >= 4);
+    const matched = words.filter(w => guess.includes(w)).length;
+    if (guess.length >= 12 && matched >= Math.max(2, Math.floor(words.length * 0.4))) {
+      ensureMegaState();
+      state.vaultBlitzWins = (state.vaultBlitzWins || 0) + 1;
+      const bonus = vaultBlitzHintLevel === 0 ? 15 : vaultBlitzHintLevel === 1 ? 10 : 5;
+      vaultBlitzTarget = null;
+      addXP(15 + bonus, 'wisdom', 2, 2, 0);
+      if (typeof confetti === 'function') confetti({ particleCount: 60, spread: 60 });
+      showToast(`🧠 Vault Recall nailed! +${15 + bonus} XP, +2 Gems`);
+    } else {
+      showToast('Close! Try another phrase or tap Hint.');
+    }
+  };
+
+  function renderVaultBlitzCard() {
+    const box = document.getElementById('vaultBlitzBox');
+    if (!box) return;
+    const count = (state.vault || []).length;
+    if (!vaultBlitzTarget) {
+      box.innerHTML = `
+        <div class="flex justify-between items-center flex-wrap gap-2">
+          <div>
+            <div class="text-xs font-bold text-gold">🧠 Memory Vault Recall Blitz</div>
+            <div class="text-[11px] text-muted">${count} saved verse${count === 1 ? '' : 's'} in your Vault • Wins: ${state.vaultBlitzWins || 0}</div>
+          </div>
+          <button onclick="startVaultBlitz()" class="bg-gold hover:bg-goldHover text-darkbg font-bold px-3.5 py-2 rounded-xl text-xs">Start Recall</button>
+        </div>
+      `;
+      return;
+    }
+
+    let hintText = 'Recite from memory using your own words or exact phrasing.';
+    if (vaultBlitzHintLevel === 1) {
+      hintText = 'First letters: ' + vaultBlitzTarget.text.split(/\s+/).map(w => w[0]).join(' ');
+    } else if (vaultBlitzHintLevel >= 2) {
+      hintText = 'Opening words: "' + vaultBlitzTarget.text.split(/\s+/).slice(0, 5).join(' ') + '..."';
+    }
+
+    box.innerHTML = `
+      <div class="space-y-2.5">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-bold text-gold">${esc(vaultBlitzTarget.ref)}</span>
+          <button onclick="revealVaultHint()" class="text-[11px] text-gem font-bold underline">Hint (${vaultBlitzHintLevel}/2)</button>
+        </div>
+        <div class="text-[11px] text-muted bg-panel p-2.5 rounded-xl border border-line">${esc(hintText)}</div>
+        <textarea id="vaultBlitzInput" rows="2" class="w-full bg-panel text-cream border border-line rounded-xl p-2.5 text-xs outline-none focus:border-gold" placeholder="Type what you remember of this verse..."></textarea>
+        <div class="flex gap-2">
+          <button onclick="checkVaultBlitz()" class="flex-1 bg-gold hover:bg-goldHover text-darkbg font-bold py-2 rounded-xl text-xs">Check Recall</button>
+          <button onclick="vaultBlitzTarget=null;renderVaultBlitzCard()" class="bg-panelLight text-cream font-bold px-3 py-2 rounded-xl text-xs">Cancel</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildWeeklyDevoHTML() {
+    ensureMegaState();
+    const pack = WEEKLY_DEVOTIONALS.find(p => p.id === state.weeklyDevo.packId) || WEEKLY_DEVOTIONALS[0];
+    const doneCount = pack.days.filter((_, i) => state.weeklyDevo.completedDays[`${pack.id}_${i}`]).length;
+    const pct = Math.round((doneCount / pack.days.length) * 100);
+
+    return `
+      <div class="bg-panel p-5 rounded-2xl border border-gold/40 shadow-lg space-y-4">
+        <div class="flex justify-between items-start flex-wrap gap-2">
+          <div>
+            <span class="text-[10px] text-gold uppercase tracking-widest font-bold">7-Day Guided Series</span>
+            <h3 class="font-serif text-xl font-bold text-cream">${pack.icon} Weekly Devotional: ${pack.title}</h3>
+            <p class="text-xs text-muted">${pack.theme} • Finish all 7 days for +100 XP & +15 Gems</p>
+          </div>
+          <span class="text-xs bg-gold/10 text-gold border border-gold/30 px-3 py-1 rounded-full font-bold">${doneCount}/7 Days</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          ${WEEKLY_DEVOTIONALS.map(p => `<button onclick="switchDevoPack('${p.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${p.id === pack.id ? 'bg-gold text-darkbg border-gold' : 'bg-darkbg text-cream border-line hover:border-gold'}">${p.icon} ${p.title}</button>`).join('')}
+        </div>
+        <div class="w-full h-2 bg-darkbg rounded-full overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-leafGreen to-gold transition-all" style="width:${pct}%"></div>
+        </div>
+        <div class="space-y-3">
+          ${pack.days.map((d, i) => {
+            const done = !!state.weeklyDevo.completedDays[`${pack.id}_${i}`];
+            return `
+              <div class="p-3.5 rounded-xl bg-darkbg border ${done ? 'border-leafGreen/60' : 'border-line'} space-y-2">
+                <div class="flex justify-between items-center gap-2">
+                  <div>
+                    <span class="text-[10px] text-gold font-bold uppercase">Day ${i + 1} • ${d.ref}</span>
+                    <h4 class="font-serif text-sm font-bold ${done ? 'text-leafGreen' : 'text-cream'}">${d.title}</h4>
+                  </div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${done ? 'bg-leafGreen/20 text-leafGreen' : 'bg-panelLight text-muted'}">${done ? 'Done ✓' : 'Open'}</span>
+                </div>
+                <p class="text-xs text-cream/90 leading-relaxed">${d.thought}</p>
+                <p class="text-[11px] text-gold italic">Reflect: ${d.prompt}</p>
+                <p class="text-[11px] text-muted border-l-2 border-gold/40 pl-2">Prayer: "${d.prayer}"</p>
+                ${done ? '' : `
+                  <textarea id="devoNote_${i}" rows="2" class="w-full bg-panel text-cream border border-line rounded-xl p-2 text-xs outline-none focus:border-gold" placeholder="Optional reflection (also saves to Prayer War Room)..."></textarea>
+                  <button onclick="completeDevoDay('${pack.id}', ${i})" class="w-full bg-gold hover:bg-goldHover text-darkbg font-bold py-2 rounded-xl text-xs">Complete Day ${i + 1} (+25 XP, +2 Gems, +1 Seed)</button>
+                `}
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${doneCount === 7 ? `<button onclick="resetDevoPack('${pack.id}')" class="w-full bg-panelLight text-cream text-xs font-bold py-2 rounded-xl border border-line">🔄 Restart This 7-Day Series</button>` : ''}
+      </div>
+    `;
+  }
+
+  function buildWalkSummaryHTML() {
+    ensureMegaState();
+    const rhythmsTotal = Object.values(state.rhythmsLog || {}).reduce((acc, day) => acc + Object.values(day || {}).filter(Boolean).length, 0);
+    const checkinsTotal = Object.keys(state.soulCheckins || {}).length;
+    const soapTotal = (state.soapNotes || []).length;
+    const parablesTotal = Object.keys(state.parablesDone || {}).length;
+    const fruitsTotal = (state.fruits || []).length;
+
+    const monthlyHtml = MONTHLY_CHALLENGES.map(ch => {
+      const cur = Math.min(ch.target, getMonthlyProgress(ch.id));
+      const pct = Math.round((cur / ch.target) * 100);
+      const claimed = !!state.monthlyClaimed[ch.id];
+      const ready = cur >= ch.target && !claimed;
+      return `
+        <div class="bg-darkbg p-3.5 rounded-xl border border-line space-y-2">
+          <div class="flex justify-between items-center text-xs">
+            <span class="font-bold text-cream">${ch.icon} ${ch.title}</span>
+            <span class="text-gold font-bold">${cur}/${ch.target}</span>
+          </div>
+          <p class="text-[11px] text-muted">${ch.desc}</p>
+          <div class="w-full h-2 bg-panel rounded-full overflow-hidden">
+            <div class="h-full bg-leafGreen" style="width:${pct}%"></div>
+          </div>
+          <div class="flex justify-between items-center text-[10px]">
+            <span class="text-gem font-semibold">+${ch.rewardXP} XP • +${ch.rewardGems} 💎</span>
+            ${claimed ? '<span class="text-leafGreen font-bold">Claimed ✓</span>' : ready ? `<button onclick="claimMonthlyChallenge('${ch.id}')" class="bg-gold text-darkbg font-bold px-2.5 py-1 rounded-lg">Claim Reward</button>` : '<span class="text-muted">In Progress</span>'}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="bg-panel p-5 rounded-2xl border border-gold/40 shadow-lg space-y-4">
+        <div class="flex justify-between items-center flex-wrap gap-2">
+          <div>
+            <span class="text-[10px] text-gold uppercase tracking-widest font-bold">Discipleship & Walk Chronicle</span>
+            <h3 class="font-serif text-xl font-bold text-cream">📋 Walk Summary & Monthly Challenges</h3>
+          </div>
+          <button onclick="window.print()" class="bg-panelLight hover:bg-line text-cream border border-line text-xs font-bold px-3 py-1.5 rounded-xl">🖨️ Print Summary</button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+          <div class="bg-darkbg p-2.5 rounded-xl border border-line"><div class="text-[10px] text-muted">Rhythms</div><div class="text-base font-bold text-gold">${rhythmsTotal}</div></div>
+          <div class="bg-darkbg p-2.5 rounded-xl border border-line"><div class="text-[10px] text-muted">Check-Ins</div><div class="text-base font-bold text-gold">${checkinsTotal}</div></div>
+          <div class="bg-darkbg p-2.5 rounded-xl border border-line"><div class="text-[10px] text-muted">S-O-A-P</div><div class="text-base font-bold text-gold">${soapTotal}</div></div>
+          <div class="bg-darkbg p-2.5 rounded-xl border border-line"><div class="text-[10px] text-muted">Parables</div><div class="text-base font-bold text-gold">${parablesTotal}</div></div>
+          <div class="bg-darkbg p-2.5 rounded-xl border border-line"><div class="text-[10px] text-muted">Fruits</div><div class="text-base font-bold text-gold">${fruitsTotal}/9</div></div>
+        </div>
+        <div class="space-y-2.5">${monthlyHtml}</div>
+      </div>
+    `;
+  }
+
+  function buildKJVCardHTML() {
+    return `
+      <div id="kjvReaderCard" class="bg-panel p-5 rounded-2xl border border-line shadow-lg space-y-3">
+        <div class="flex justify-between items-center flex-wrap gap-2">
+          <div>
+            <span class="text-[10px] text-gold uppercase tracking-widest font-bold">1,189 Chapters • Offline Ready</span>
+            <h3 class="font-serif text-lg font-bold text-cream">📖 Full KJV Bible Reader</h3>
+          </div>
+          <span id="kjvLoadStatus" class="text-[10px] text-muted font-bold">Checking...</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="document.getElementById('kjvFileInput').click()" class="bg-gold hover:bg-goldHover text-darkbg font-bold py-2 px-3 rounded-xl text-xs">📂 Load kjv.json</button>
+          <input type="file" id="kjvFileInput" class="hidden" accept=".json" onchange="handleKJVFileUpload(event)">
+          <button onclick="bakeBibleIntoHTML()" id="btnBakeHTML" class="hidden bg-leafGreen text-cream font-bold py-2 px-3 rounded-xl text-xs">💾 Export Single HTML With KJV</button>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <select id="kjvBook" onchange="updateKJVChapters()" class="flex-1 bg-darkbg text-cream text-xs border border-line rounded-xl px-3 py-2 outline-none focus:border-gold font-bold"></select>
+          <select id="kjvChapter" onchange="showKJVChapter()" class="w-28 bg-darkbg text-cream text-xs border border-line rounded-xl px-3 py-2 outline-none focus:border-gold font-bold"></select>
+        </div>
+        <div id="kjvVerses" class="bg-darkbg p-4 rounded-xl border border-line text-sm font-serif text-cream leading-relaxed max-h-80 overflow-y-auto custom-scrollbar space-y-2">
+          <p class="text-xs text-muted font-sans">Load a public-domain <code>kjv.json</code> file once to read all 66 books offline or export a single standalone HTML file with the full KJV embedded.</p>
+        </div>
+      </div>
+    `;
+  }
+
+  let kjvBible = null;
+  window.handleKJVFileUpload = function (event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        kjvBible = parsed;
+        const req = indexedDB.open('AbideKJVDB', 1);
+        req.onupgradeneeded = ev => ev.target.result.createObjectStore('bible');
+        req.onsuccess = ev => ev.target.result.transaction('bible', 'readwrite').objectStore('bible').put(parsed, 'kjv');
+        onKJVLoaded('Loaded & Cached ✓');
+        showToast('📖 Full KJV Bible cached offline!');
+      } catch (err) {
+        showToast('Invalid JSON file.');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  function onKJVLoaded(label) {
+    const st = document.getElementById('kjvLoadStatus');
+    if (st) st.textContent = label;
+    const bakeBtn = document.getElementById('btnBakeHTML');
+    if (bakeBtn && !label.includes('Embedded')) bakeBtn.classList.remove('hidden');
+    const bookSel = document.getElementById('kjvBook');
+    if (!bookSel || !Array.isArray(kjvBible)) return;
+    bookSel.innerHTML = kjvBible.map((b, i) => `<option value="${i}">${esc(b.name || ('Book ' + (i + 1)))}</option>`).join('');
+    updateKJVChapters();
+  }
+
+  window.updateKJVChapters = function () {
+    const bSel = document.getElementById('kjvBook');
+    const cSel = document.getElementById('kjvChapter');
+    if (!bSel || !cSel || !kjvBible) return;
+    const book = kjvBible[bSel.value];
+    if (!book || !Array.isArray(book.chapters)) return;
+    cSel.innerHTML = book.chapters.map((_, i) => `<option value="${i}">Ch. ${i + 1}</option>`).join('');
+    showKJVChapter();
+  };
+
+  window.showKJVChapter = function () {
+    const bSel = document.getElementById('kjvBook');
+    const cSel = document.getElementById('kjvChapter');
+    const box = document.getElementById('kjvVerses');
+    if (!bSel || !cSel || !box || !kjvBible) return;
+    const book = kjvBible[bSel.value];
+    const verses = book && book.chapters && book.chapters[cSel.value];
+    if (!verses) return;
+    box.innerHTML = `<div class="text-xs font-sans font-bold text-gold uppercase tracking-wider mb-2">${esc(book.name)} ${Number(cSel.value) + 1}</div>` +
+      verses.map((v, i) => `<p><span class="text-gold/70 font-sans text-[11px] font-bold mr-1.5">${i + 1}</span>${esc(v)}</p>`).join('');
+  };
+
+  window.bakeBibleIntoHTML = function () {
+    if (!kjvBible) return;
+    const clone = document.documentElement.cloneNode(true);
+    const target = clone.querySelector('#embedded-kjv-data');
+    if (target) target.textContent = JSON.stringify(kjvBible);
+    const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Abide_RPG_Full_KJV.html';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast('💾 Exported single HTML with full KJV embedded!');
+  };
+
+  // Initialize embedded or cached KJV on load
+  const emb = document.getElementById('embedded-kjv-data');
+  if (emb && emb.textContent.trim().length > 100) {
+    try { kjvBible = JSON.parse(emb.textContent); } catch (e) {}
+  } else {
+    const req = indexedDB.open('AbideKJVDB', 1);
+    req.onupgradeneeded = e => e.target.result.createObjectStore('bible');
+    req.onsuccess = e => {
+      const getR = e.target.result.transaction('bible', 'readonly').objectStore('bible').get('kjv');
+      getR.onsuccess = () => {
+        if (getR.result) {
+          kjvBible = getR.result;
+          onKJVLoaded('Cached Offline ✓');
+        }
+      };
+    };
+  }
+
+  // Inject Vault Blitz into Arena, Weekly Devotional into Study, and Walk Summary into Legacy
+  const prevRenderAll = typeof renderAll === 'function' ? renderAll : () => {};
+  renderAll = function () {
+    prevRenderAll();
+
+    const arenaSec = document.getElementById('sec-arena');
+    if (arenaSec && !document.getElementById('vaultBlitzBox')) {
+      const blitzWrap = document.createElement('div');
+      blitzWrap.id = 'vaultBlitzBox';
+      blitzWrap.className = 'bg-panel p-4 rounded-2xl border border-gem/40 shadow-lg';
+      arenaSec.appendChild(blitzWrap);
+    }
+    renderVaultBlitzCard();
+
+    const studySec = document.getElementById('sec-study');
+    if (studySec && !document.getElementById('megaStudyExtra')) {
+      const extra = document.createElement('div');
+      extra.id = 'megaStudyExtra';
+      extra.className = 'space-y-5';
+      studySec.appendChild(extra);
+    }
+    if (document.getElementById('megaStudyExtra')) {
+      document.getElementById('megaStudyExtra').innerHTML = buildWeeklyDevoHTML() + buildKJVCardHTML();
+      if (kjvBible) onKJVLoaded(emb && emb.textContent.trim().length > 100 ? 'Embedded ✓' : 'Cached Offline ✓');
+    }
+
+    const legacySec = document.getElementById('sec-legacy');
+    if (legacySec && !document.getElementById('megaLegacyExtra')) {
+      const lextra = document.createElement('div');
+      lextra.id = 'megaLegacyExtra';
+      lextra.className = 'space-y-5';
+      legacySec.appendChild(lextra);
+    }
+    if (document.getElementById('megaLegacyExtra')) {
+      document.getElementById('megaLegacyExtra').innerHTML = buildWalkSummaryHTML();
+    }
+  };
+
+  if (typeof state !== 'undefined') renderAll();
+})();
+</script>
+
+<!-- BUILT-IN LOCAL AI COMPANION (CHROME BUILT-IN AI + TRANSFORMERS.JS FALLBACK) -->
+<script type="module">
+  let localGen = null;
+  let chromeSess = null;
+
+  const sanctumSec = document.getElementById('sec-companions');
+  if (sanctumSec && !document.getElementById('abideLocalAICard')) {
+    const card = document.createElement('div');
+    card.id = 'abideLocalAICard';
+    card.className = 'bg-panel p-5 rounded-2xl border border-gold/40 shadow-lg space-y-3';
+    card.innerHTML = `
+      <div class="flex justify-between items-center flex-wrap gap-2">
+        <div>
+          <span class="text-[10px] text-gold uppercase tracking-widest font-bold">On-Device AI • Zero Keys</span>
+          <h3 class="font-serif text-xl font-bold text-cream">🕊️ Built-in AI Study Guide</h3>
+          <p class="text-xs text-muted">Uses built-in browser AI when available, with an offline Transformers.js fallback.</p>
+        </div>
+        <span id="aiStatusBadge" class="text-[10px] bg-darkbg border border-line px-2.5 py-1 rounded-full text-muted font-bold">Ready</span>
+      </div>
+      <textarea id="aiUserInput" rows="2" class="w-full bg-darkbg text-cream border border-line rounded-xl p-3 text-xs outline-none focus:border-gold" placeholder="Ask a question about today's verse or type a prayer thought..."></textarea>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="askAbideAI('reflect')" class="flex-1 bg-gold hover:bg-goldHover text-darkbg font-bold py-2 px-3 rounded-xl text-xs">✨ Reflect on Verse</button>
+        <button onclick="askAbideAI('pray')" class="flex-1 bg-panelLight hover:bg-line text-cream border border-line font-bold py-2 px-3 rounded-xl text-xs">🙏 Short Prayer</button>
+        <button onclick="askAbideAI('custom')" class="bg-leafGreen text-cream font-bold py-2 px-4 rounded-xl text-xs">Ask AI</button>
+      </div>
+      <div id="aiOutputBox" class="hidden bg-darkbg p-4 rounded-xl border border-line text-xs text-cream font-serif leading-relaxed whitespace-pre-wrap"></div>
+    `;
+    sanctumSec.appendChild(card);
+  }
+
+  window.askAbideAI = async function (mode) {
+    const out = document.getElementById('aiOutputBox');
+    const badge = document.getElementById('aiStatusBadge');
+    const userText = (document.getElementById('aiUserInput')?.value || '').trim();
+    const verseText = document.getElementById('homeVerseText')?.textContent || '';
+    const verseRef = document.getElementById('homeVerseRef')?.textContent || '';
+
+    let prompt = '';
+    if (mode === 'reflect') prompt = `Give a brief 2-sentence reflection and one gentle action step for ${verseRef}: ${verseText}`;
+    else if (mode === 'pray') prompt = `Write a short 2-3 sentence prayer based on ${verseRef}: ${verseText} ${userText ? 'Include: ' + userText : ''}`;
+    else {
+      if (!userText) return typeof showToast === 'function' && showToast('Type a question or thought first.');
+      prompt = userText;
+    }
+
+    out.classList.remove('hidden');
+    out.textContent = 'Thinking quietly...';
+    if (badge) badge.textContent = 'Running...';
+
+    try {
+      if ('LanguageModel' in window) {
+        if (!chromeSess) {
+          const avail = await LanguageModel.availability();
+          if (avail !== 'unavailable') {
+            chromeSess = await LanguageModel.create({
+              systemPrompt: 'You are a warm, encouraging Christian devotional helper inside Abide. Keep replies short (2-4 sentences) and grounded in Scripture.'
+            });
+          }
+        }
+        if (chromeSess) {
+          if (badge) badge.textContent = 'Browser AI';
+          out.textContent = await chromeSess.prompt(prompt);
+          if (typeof addXP === 'function') addXP(5, 'wisdom', 0, 0, 0);
+          return;
+        }
+      }
+
+      if (!localGen) {
+        if (badge) badge.textContent = 'Loading Model...';
+        const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2');
+        localGen = await pipeline('text-generation', 'onnx-community/SmolLM2-360M-Instruct-ONNX', { dtype: 'q4' });
+      }
+      if (badge) badge.textContent = 'Local Web AI';
+      const res = await localGen(
+        [
+          { role: 'system', content: 'You are a warm, brief Christian devotional helper. Reply in 2-3 sentences.' },
+          { role: 'user', content: prompt }
+        ],
+        { max_new_tokens: 110, do_sample: true, temperature: 0.7 }
+      );
+      out.textContent = (res?.[0]?.generated_text?.at(-1)?.content || 'Pause and reflect on this passage today.').trim();
+      if (typeof addXP === 'function') addXP(5, 'wisdom', 0, 0, 0);
+    } catch (e) {
+      if (badge) badge.textContent = 'Unavailable';
+      out.textContent = 'Local AI could not run on this browser or device.';
+    }
+  };
+</script>
 </body>
 </html>
